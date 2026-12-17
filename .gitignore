@@ -1,0 +1,28 @@
+# Private: the Refresh key, your Anthropic API key and your saved holdings
+refresh_helper_config.js
+anthropic_key.txt
+portfolio.json
+insights/
+# Backup files the dashboard saves (watchlists, holdings and settings)
+watchlists_simulations_*.json
+dashboard_backup_*.json
+
+# Rewritten by every refresh (js/data-fallback.js is the tracked snapshot)
+data.js
+data.json
+data.prev.json
+/news.js
+/news_summary.js
+js/export-source.js
+
+# Old copies, logs and temporary files
+backups/
+old/
+*.log
+*.tmp
+*.lock
+__pycache__/
+.claude/settings.local.json
+
+# The public demo copy made by make_demo_site.py (it has its own Git repository)
+demo_site/

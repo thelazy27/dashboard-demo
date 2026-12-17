@@ -1,0 +1,209 @@
+# Setting up the dashboard
+
+This guide takes about 15 minutes. Steps 1 to 3 are enough to use the dashboard with the prices
+saved in the folder. Steps 4 to 6 give you fresh prices.
+
+The examples are for Windows. On a Mac or Linux, use `python3` where it says `py`, and skip the
+parts about `.bat` files and Task Scheduler.
+
+## 1. Get the folder
+
+Download the repository as a ZIP from GitHub and unpack it, or clone it with Git:
+
+```
+git clone https://github.com/<owner>/<repository>.git
+```
+
+Put it somewhere that is backed up, for example in Documents.
+
+## 2. Choose your settings
+
+The easy way: skip to step 3. The first time you open the dashboard, a setup wizard asks for your
+country, currency, broker, account type, holdings and monthly saving, and saves the answers in your
+browser. You can change them later with **Setup** at the top of the dashboard.
+
+The file way (also needed if you run the Python digest in another currency than SEK): open `settings.js` in Notepad (right-click, Open with, Notepad) and change the values after the
+colons. Keep the quotes and commas.
+
+| Setting | Choose |
+| --- | --- |
+| `homeCurrency` | `"SEK"`, `"USD"` or `"EUR"`. Portfolio totals, dividends and fees are shown in it. |
+| `currencyShort` | What chart axes show after a number, for example `"kr"`, `"$"` or `"€"`. |
+| `broker` | `"Avanza"` if you use Avanza, otherwise `""`. This shows or hides the Avanza import and loan-to-value parts. |
+| `iskTax` | `true` to start the Savings Plan with Swedish ISK tax included, `false` if you do not save on an ISK. |
+| `setupWizard` | `true` opens the setup wizard by itself the first time (in a browser with no holdings saved), `false` never by itself. The **Setup** button always works. |
+| `accountTax` | The Swedish tax rules for the "ISK, KF or depå?" calculator on the Savings Plan tab. Change `standardRate` each December when the new ISK rate is known (2027: `1.164`). `taxFree` is the tax-free amount in SEK (`300000`). Use `false` to hide the calculator if you do not pay Swedish tax. |
+| `healthLimits` | The health check on My Portfolio: the most you want in one company (`holding`), one sector and one country, in percent, plus `cheapFee`, the yearly fee of a cheap index fund in percent. The starting values are `10`, `30`, `60` and `0.2`. |
+| `newsKeywords` | The starting list of words the News panel on the Overview flags (you can also use **Edit keywords** in the panel), for example `["utdelning", "rapport"]`. Whole words, any case; end a word with `*` to match words that start with it. |
+| `newsYahoo` | `true` also fetches Yahoo Finance headlines per stock, `false` skips them. |
+| `newsSourcesOff` | News sources to skip, for example `["Cision"]`. The sources are Placera, Affärsvärlden, Cision, Riksbanken, Federal Reserve, ECB, Finansinspektionen and SCB. |
+| `newsSummary` | `true` makes the AI news summary when an Anthropic API key is set (step 8), `false` never does. |
+| `newsSummaryModel` | The Claude model for the summary. `"claude-haiku-5-5"` is the cheapest. |
+| `newsSummaryCompanies` | How many companies to summarise per run (1 to 25), for example `10`. |
+| `newsSummaryLanguage` | The language of the summaries, for example `"English"` or `"Swedish"`. |
+| `newsSummaryEveryHours` | Make a new summary at most this often, for example `12`, so the Refresh button does not add cost. |
+
+Pick the currency before you enter holdings. Average purchase prices, their exchange rates and the daily history are
+saved as plain numbers in the currency that was set at the time.
+
+## 3. Open the dashboard
+
+Double-click `dashboard.html`. Use Chrome, Edge or Firefox, and keep using the same one: your
+holdings and watchlists are saved in that browser.
+
+Then:
+
+1. Follow the setup wizard that opens (or press **Setup** at the top). It saves your answers and
+   holdings in this browser. Answers given there win over `settings.js`.
+2. Go to **My Portfolio** to change holdings later: tick what you own in the Quick Holdings Picker and enter the number
+   of units and the average price you paid.
+3. On the **Overview**, use **Save full backup** now and then. It saves everything you entered
+   to a file you can restore later or on another computer.
+
+## 4. Install Python (for fresh prices)
+
+1. Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/). On Windows,
+   tick **Add python.exe to PATH** during the install.
+2. Open a terminal in the dashboard folder (in File Explorer, type `cmd` in the address bar and
+   press Enter) and run:
+
+   ```
+   py -m pip install yfinance truststore
+   ```
+
+   `truststore` is optional. It lets the news update check site certificates with Windows' own
+   certificate store, which some sites (such as the ECB) need.
+
+## 5. Fetch prices
+
+In the same terminal:
+
+```
+py permanent_dashboard_auto_updater.py
+```
+
+It takes a few minutes. It writes `data.json` and `data.js`, which the dashboard reads the next
+time you open or reload it. It also saves the latest news headlines in `news.js` for the News panel.
+
+## 6. Optional: the Refresh button and a daily update
+
+- **Refresh button (Windows):** double-click `Start dashboard.bat`. It starts a small helper in
+  the background and opens the dashboard. The Refresh button then runs the updater for you. The
+  helper only listens on your own computer and makes a private key in
+  `refresh_helper_config.js`, which is never shared.
+- **Daily update (Windows):** open Task Scheduler, choose **Create Basic Task**, run it on
+  weekdays in the evening, and set the action to start `pyw` with the arguments
+  `-3 refresh_helper.py --update-once` and "Start in" set to the dashboard folder.
+  What happened is written to `refresh_helper.log`.
+
+## 7. Optional: a text digest
+
+```
+py dashboard_insights.py
+```
+
+writes a short summary of your portfolio, alerts and ideas to the `insights/` folder. It reads
+your holdings from `portfolio.json`: in the dashboard, go to **My Portfolio** and press
+**Save holdings for digest**, then put the file in the dashboard folder. `portfolio.example.json`
+shows what it looks like.
+
+## 8. Optional: the AI news summary
+
+The **News summary** on the Overview sums up the companies with the most headlines (your
+holdings first) in a few sentences, with a few things worth checking. Claude, Anthropic's AI,
+writes it from the headlines and short teasers only, never whole articles. It can be wrong and
+is not financial advice.
+
+It needs your own Anthropic API key. You pay Anthropic per use, in advance: with the default
+model (Claude Haiku 5.5) one run costs around one US cent, and the dashboard shows the cost of
+each run. The update makes at most one summary every 12 hours (`newsSummaryEveryHours`).
+
+1. Go to [console.anthropic.com](https://console.anthropic.com) and create an account. This is
+   separate from a Claude.ai subscription.
+2. Under **Billing**, add a small amount of credit, for example 5 US dollars. You can never spend
+   more than the credit you added.
+3. Under **API keys**, press **Create key**, give it a name such as "dashboard" and copy the key
+   (it starts with `sk-ant-`). It is shown only once.
+4. In the dashboard folder, make a new text file called `anthropic_key.txt` (in Notepad: paste the
+   key, then **Save as**, choose "All files" and type the name). Put only the key in it.
+   `anthropic_key.txt` is listed in `.gitignore`, so it is never committed or shared, and the key
+   is never written into the dashboard.
+5. Install Anthropic's Python package in the terminal:
+
+   ```
+   py -m pip install anthropic
+   ```
+
+6. Make the first summary now (later ones come with the evening update or Refresh):
+
+   ```
+   py news_summary.py --force
+   ```
+
+   It prints how many companies it summed up and what it cost. Reload the dashboard to see it.
+
+Instead of the file you can set the `ANTHROPIC_API_KEY` environment variable, or sign in once
+with Anthropic's `ant` command-line tool (`ant auth login`). Without any of them the summary is
+simply skipped. If your key ever leaks, delete it under **API keys** and make a new one.
+
+## 9. Optional: a public demo on GitHub Pages
+
+A demo lets other people try the dashboard in their browser, with a made-up portfolio, before
+they set it up. On a `*.github.io` address the dashboard starts in demo mode by itself.
+
+GitHub Pages is free only for public repositories, and your own dashboard repository should stay
+private (its history can hold old holdings). So the demo goes in a second, public repository that
+only gets a clean copy: `make_demo_site.py` copies just the files Git tracks, without
+`CLAUDE.md`, `.claude/` or any history. Your git-ignored private files (`portfolio.json`,
+`refresh_helper_config.js`, `anthropic_key.txt`, `data.js`, `news.js`, `insights/`) are never copied.
+
+1. On GitHub, press **+** (top right), then **New repository**. Name it, for example
+   `dashboard-demo`, choose **Public**, leave "Add a README" unticked, and press
+   **Create repository**.
+2. Copy the address GitHub shows under "Quick setup" (the HTTPS one, ending in `.git`).
+3. In the dashboard folder, open a terminal and run, with your own address:
+
+   ```
+   py make_demo_site.py https://github.com/YOUR-NAME/dashboard-demo.git
+   ```
+
+   It makes a `demo_site` folder, copies the files into it and makes a commit. Type `y` and press
+   Enter when it asks to push. The first time, Git may open a window to sign in to GitHub.
+4. In the new repository on GitHub, go to **Settings**, then **Pages** in the left menu.
+   Under **Build and deployment**, set **Source** to **Deploy from a branch**, choose the branch
+   **main** and the folder **/ (root)**, and press **Save**.
+5. After a minute or two, reload that page. It shows "Your site is live at"
+   `https://YOUR-NAME.github.io/dashboard-demo/`. Open it: a yellow bar says it is a demo.
+6. To update the demo later, for example after new prices, run `py make_demo_site.py` again
+   (no address needed the second time).
+
+The demo uses the prices saved in `js/data-fallback.js`, so they are as old as your last update.
+Visitors' changes are saved only in their own browser.
+
+## Adding and removing securities
+
+- **Stocks and ETFs:** add a line such as `"Apple": "AAPL",` to `STOCK_TICKERS` or `ETF_TICKERS`
+  at the top of `permanent_dashboard_auto_updater.py`, then run the updater. Names are what the
+  dashboard shows; symbols are Yahoo Finance codes (Stockholm ends in `.ST`, Xetra in `.DE`).
+  In the dashboard, **Data Sync** then **Updating Guide** can build the line for you.
+- **Funds:** many Swedish funds have a Yahoo code starting with `0P`; add them to `FUND_TICKERS`.
+  Funds without one go in `manual_overrides.json`.
+- **Largest companies:** the 50 largest US companies, the 50 largest Swedish companies on Nasdaq
+  Stockholm and the 50 largest on other big European exchanges (London, Frankfurt, Paris,
+  Amsterdam, Zurich, Copenhagen, Milan, Madrid, Helsinki, Oslo, Brussels) are added automatically.
+  Change `US_TOP_COUNT`, `SE_TOP_COUNT` or `EU_TOP_COUNT` in the updater to get more or fewer, or
+  `0` to stop adding new ones (for example `SE_TOP_COUNT = 0` if you do not invest in Sweden).
+  A company you already follow is not added a second time. Prices stay in their own currency
+  (London in pence, GBp) and totals are converted to your home currency with the latest rates.
+- **Removing:** take the line out of the ticker list. The security stays in the dashboard with its
+  last price, because saved holdings and watchlists refer to it by its id.
+
+## If something looks wrong
+
+- **The page has no colours or charts:** the dashboard loads its styles and charts from the
+  internet. Check your connection and reload.
+- **Prices are old:** run the updater again (step 5) and reload. The **Data Health** tab lists
+  securities with missing or old data.
+- **"Python was not found":** install Python as in step 4, then close and reopen the terminal.
+- **Holdings are gone:** they are saved per browser. Open the dashboard in the browser you used
+  before, or use **Restore full backup** on the Overview.

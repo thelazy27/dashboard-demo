@@ -1,0 +1,5 @@
+{
+  "_comment": "Example of portfolio.json, which the text digest (dashboard_insights.py) reads. Your real file is made by My Portfolio > Save holdings for digest and is never put in Git. Each holding needs the security's exact name from the dashboard and how many units you own, for example {\"uid\": 116, \"name\": \"Investor A\", \"qty\": 25}. usdSek and eurSek are optional: leave them out to use the latest exchange rates.",
+  "savedAt": "",
+  "holdings": []
+}

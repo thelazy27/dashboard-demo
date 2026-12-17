@@ -1,0 +1,2707 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock, Fund & ETF Analysis Dashboard</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Written by the updater. Optional: if missing, the snapshot in js/data-fallback.js is used. -->
+  <script src="data.js"></script>
+  <script src="news.js"></script>
+  <!-- Written by news_summary.py (needs your own Anthropic API key). Optional. -->
+  <script src="news_summary.js"></script>
+  <!-- Written by refresh_helper.py. Optional: only needed for the Refresh button. -->
+  <script src="refresh_helper_config.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['Inter', 'system-ui', 'sans-serif'], // numbers: see .font-mono in css/dashboard.css
+          },
+          fontSize: { xs: ['0.8125rem', '1.2rem'] },
+          colors: { slate: { 400: '#a6b3c7', 500: '#8b9ab0' } }, // lighter than Tailwind's, for readable small text
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="css/dashboard.css" />
+</head>
+<body class="min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <!-- Toast Notification -->
+  <div id="toastNotification" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 opacity-0 transition-all duration-300">
+    <div class="flex items-center gap-2.5 rounded-2xl border border-cyan-500/40 bg-slate-900/95 px-4 py-3 text-sm font-medium text-slate-100 shadow-2xl backdrop-blur">
+      <span class="h-2.5 w-2.5 rounded-full bg-cyan-400"></span>
+      <span id="toastMessage">Notification</span>
+    </div>
+  </div>
+
+  <!-- Floating Contextual Explanation Popover (? Badges) -->
+  <div id="helpPopoverTooltip" role="tooltip" class="pointer-events-none fixed left-0 top-0 z-[9999] hidden max-w-[300px] rounded-2xl border border-cyan-500/45 bg-slate-900/95 p-3 text-left text-xs shadow-2xl backdrop-blur-md">
+    <div id="helpPopoverTitle" class="font-bold text-cyan-300"></div>
+    <p id="helpPopoverBody" class="mt-1 leading-relaxed text-slate-200"></p>
+  </div>
+
+  <!-- Top Header & Navigation -->
+  <header class="sticky top-0 z-30 border-b border-slate-800 bg-[#0b0f19]/95 backdrop-blur-md">
+    <div class="mx-auto max-w-[1640px] px-4 pt-3 sm:px-6">
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div class="flex flex-wrap items-baseline gap-x-3">
+          <h1 class="text-lg font-bold tracking-tight text-white">Investment Dashboard</h1>
+          <p class="hidden text-xs text-slate-400 md:block"><span id="headerStockCountText">35 Stocks</span>, <span id="headerFundCountText">32 Funds</span>, <span id="headerEtfCountText">15 ETFs</span></p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Refresh prices (needs "Start dashboard.bat") -->
+          <span id="refreshStatus" role="status" class="mr-1 text-xs text-slate-400"></span>
+          <label class="flex items-center gap-1.5 text-xs text-slate-400">Auto-refresh
+            <select id="autoRefreshSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-white">
+              <option value="0">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option><option value="240">4 hours</option>
+            </select></label>
+          <button id="refreshNowBtn" type="button" class="rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400">Refresh</button>
+          <button id="openDataSyncModalBtn" type="button" class="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800">
+            Data Sync <span id="headerSyncBadge" class="text-slate-400">Built-in prices</span>
+          </button>
+          <button id="openUpdatingGuideBtn" type="button" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800">Guide</button>
+          <button id="openSetupWizardBtn" type="button" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800" title="Country, currency, broker, account type, holdings and monthly saving">Setup</button>
+        </div>
+      </div>
+      <nav class="main-tabs" aria-label="Main navigation">
+        <button type="button" data-tab="overview" class="main-tab-btn" aria-current="page">Overview</button>
+        <button type="button" id="navTabHoldingsBtn" data-tab="holdings" class="main-tab-btn">My Portfolio</button>
+        <button type="button" id="navTabStocksBtn" data-tab="stocks" class="main-tab-btn">Stocks</button>
+        <button type="button" id="navTabFundsBtn" data-tab="funds" class="main-tab-btn">Funds</button>
+        <button type="button" id="navTabEtfsBtn" data-tab="etfs" class="main-tab-btn">ETFs</button>
+        <button type="button" data-tab="compare" class="main-tab-btn">Compare</button>
+        <button type="button" data-tab="savings" class="main-tab-btn">Savings Plan</button>
+        <button type="button" data-tab="portfolio" class="main-tab-btn">60/40 Builder</button>
+        <button type="button" data-tab="winners" class="main-tab-btn">Winner Finder</button>
+        <button type="button" data-tab="lab" class="main-tab-btn">Watchlists &amp; Simulator</button>
+        <button type="button" data-tab="health" class="main-tab-btn">Data Health</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- First-run setup wizard (js/setup-wizard.js fills it) -->
+  <div id="setupWizardModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-labelledby="setupWizardTitle">
+    <div class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-700/80 bg-slate-900 shadow-2xl">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-800 px-5 py-4 sm:px-6">
+        <div>
+          <h2 id="setupWizardTitle" class="text-base font-bold text-white sm:text-lg">Set up your dashboard</h2>
+          <ol id="suSteps" class="mt-2 flex flex-wrap gap-x-3 gap-y-1" aria-label="Setup steps"></ol>
+        </div>
+        <button id="closeSetupWizardBtn" type="button" aria-label="Close setup" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-rose-500/50 hover:text-rose-300">✕ Close</button>
+      </div>
+      <div id="suBody" class="flex-1 overflow-y-auto px-5 py-5 sm:px-6"></div>
+      <div id="suNav" class="flex items-center justify-between gap-2 border-t border-slate-800 px-5 py-3 sm:px-6"></div>
+    </div>
+  </div>
+
+  <!-- Data Automation & Live Sync Modal -->
+  <div id="dataSyncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-labelledby="dataSyncModalTitle">
+    <div class="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-slate-700/80 bg-slate-900 shadow-2xl">
+      <!-- Modal Header -->
+      <div class="flex items-start justify-between gap-4 border-b border-slate-800 px-5 py-4 sm:px-6">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="dataSyncModalTitle" class="text-base font-bold text-white sm:text-lg">Data Automation & Live Sync</h2>
+            <span id="modalSyncStatusPill" class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 font-mono text-[11px] text-slate-300">Using built-in snapshot</span>
+          </div>
+          <p class="mt-0.5 text-xs text-slate-400">Update existing securities, <span data-avanza>bulk-import US/Swedish Avanza watchlists, </span>or connect live Google Sheets & Python</p>
+        </div>
+        <button id="closeDataSyncModalBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-rose-500/50 hover:text-rose-300">
+          ✕ Close
+        </button>
+      </div>
+
+      <!-- Persistence & Export Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/60 px-5 py-3 sm:px-6">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button data-avanza data-synctab="avanza" class="sync-modal-tab-btn rounded-xl bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition">
+            Avanza Copy-Paste / CSV
+          </button>
+          <button data-synctab="sheets" class="sync-modal-tab-btn rounded-xl px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+            Google Sheets Live Sync
+          </button>
+          <button data-synctab="python" class="sync-modal-tab-btn rounded-xl px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+            Python Auto-Script
+          </button>
+          <button data-synctab="addnew" class="sync-modal-tab-btn rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20">
+            + Add New Security
+          </button>
+          <button data-synctab="guide" class="sync-modal-tab-btn rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20">
+            Updating Guide
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="exportStandaloneHtmlBtn" class="rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-500/25" title="Download a permanent standalone .html file with all updated figures baked in">
+            ⬇ Export Updated HTML
+          </button>
+          <button id="cleanInvalidRowsBtn" class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20" title="Remove any malformed rows such as '%' caused by split copy-paste lines">
+            Clean Invalid Rows
+          </button>
+          <button id="resetSnapshotDataBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-amber-500/50 hover:text-amber-300">
+            Reset to Snapshot
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Scrollable Body -->
+      <div class="flex-1 overflow-y-auto p-5 sm:p-6">
+        <!-- SUB-TAB 1: AVANZA COPY-PASTE / CSV PARSER -->
+        <div data-avanza id="sync-pane-avanza" class="space-y-4">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label for="avanzaTargetType" class="mb-1 block text-xs font-medium text-slate-400">Target Watchlist</label>
+              <select id="avanzaTargetType" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none">
+                <option value="AUTO">Auto-Detect Across All Securities</option>
+                <option value="Stock">Stocks Only (incl. US Watchlists)</option>
+                <option value="Fund">Funds Only</option>
+                <option value="ETF">ETFs Only</option>
+              </select>
+            </div>
+            <div>
+              <label for="avanzaColumnPreset" class="mb-1 block text-xs font-medium text-slate-400">Column Layout (if pasted without header row)</label>
+              <select id="avanzaColumnPreset" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none">
+                <option value="AUTO">Auto-Detect (Header Row or Smart Pattern)</option>
+                <option value="STOCK_QUOTE">Avanza Stocks: Quote / Kurs (1D%, 1D+/-, Bid, Ask, Last, High, Low, Volume, Updated)</option>
+                <option value="STOCK_KEY">Avanza Stocks: Key Metrics (MktCap, DivYield, Vol, Beta, P/E, P/S, P/B, ROE)</option>
+                <option value="STOCK_HISTORY">Avanza Stocks: History (1D, 1W, 1M, 3M, 6M, YTD, 1Y, 3Y, 5Y)</option>
+                <option value="STOCK_DIV">Avanza Stocks: Dividends & Company (DivYield, Div/yr, Freq, ROE, Vol, Beta, P/B, P/E, P/S, EPS, EV/EBIT, NetDebt/EBITDA, LTV, RateDisc)</option>
+                <option value="FUND_QUOTE">Avanza Funds: Quote / Kurs (NAV, 1D%, 1M, 3M, YTD, 1Y, 3Y, NAV Date)</option>
+                <option value="FUND_KEY">Avanza Funds: Key Metrics (NAV, 1D, Fee, Sharpe, Rating, Risk)</option>
+                <option value="FUND_HISTORY">Avanza Funds: History (1D, 1W, 1M, 3M, 6M, YTD, 1Y, 3Y, 5Y, Fee, NAV)</option>
+                <option value="ETF_QUOTE">Avanza ETFs: Quote / Kurs (1D%, 1D+/-, Bid, Ask, Last, High, Low, Volume, Updated)</option>
+                <option value="ETF_KEY">Avanza ETFs: Key Metrics (1D, Price, Direction, Leverage, Fee, Spread)</option>
+                <option value="ETF_DIV">Avanza ETFs: Dividends (Fee, Category, Spread, DivYield)</option>
+                <option value="ETF_HISTORY">Avanza ETFs: History (1D, 1W, 1M, 3M, 6M, YTD, 1Y, 3Y, 5Y)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Bulk Import Option for New Watchlists (e.g. US Stocks) -->
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-950/20 px-4 py-2.5 text-xs">
+            <label class="flex cursor-pointer items-center gap-2 font-medium text-emerald-200">
+              <input id="avanzaBulkCreateCheckbox" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-0" />
+              <span>Create new securities for unmatched rows (Bulk-import a new Avanza watchlist)</span>
+            </label>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-400">Default market for new rows:</span>
+              <select id="avanzaBulkMarketSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-white focus:border-cyan-500 focus:outline-none">
+                <option value="US">US Companies (USD)</option>
+                <option value="SE">Swedish / Nordic (SEK)</option>
+                <option value="DE">European (EUR)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-1.5 flex items-center justify-between text-xs">
+              <label for="avanzaPasteTextarea" class="font-medium text-slate-300">Paste copied table rows from Avanza, Excel, or Google Sheets</label>
+              <span class="text-[11px] text-slate-400">Handles Swedish commas (1,38%), minus signs (−), "Köp Sälj" prefixes & truncated "..." names</span>
+            </div>
+            <textarea
+              id="avanzaPasteTextarea"
+              rows="6"
+              placeholder="Tip: Open your US watchlist on Avanza (e.g. Apple, Microsoft, Realty Income), select the table rows, press Ctrl+C, and paste here with Ctrl+V..."
+              class="w-full rounded-2xl border border-slate-700/90 bg-slate-950 p-3.5 font-mono text-xs text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+            ></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="previewAvanzaPasteBtn" class="rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400">
+                Preview Parsed Changes
+              </button>
+              <button id="applyAvanzaPasteBtn" disabled class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40">
+                Apply Updates to Dashboard
+              </button>
+              <button id="clearAvanzaPasteBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-medium text-slate-300 transition hover:text-white">
+                Clear
+              </button>
+            </div>
+            <span id="avanzaPreviewSummary" class="text-xs text-slate-400">Paste rows and click Preview to inspect changes</span>
+          </div>
+
+          <!-- Diff Preview Box -->
+          <div id="avanzaPreviewContainer" class="hidden overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/70">
+            <div class="border-b border-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-200">
+              Detected Field Updates & New Securities (Old → New)
+            </div>
+            <div class="max-h-60 overflow-y-auto">
+              <table class="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-800 bg-slate-900/90 text-[10px] text-slate-400">
+                    <th class="px-3 py-2">Security</th>
+                    <th class="px-3 py-2">Type</th>
+                    <th class="px-3 py-2">Parsed Fields</th>
+                  </tr>
+                </thead>
+                <tbody id="avanzaPreviewTbody" class="divide-y divide-slate-800/60"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 2: GOOGLE SHEETS LIVE SYNC -->
+        <div id="sync-pane-sheets" class="hidden space-y-4">
+          <div class="rounded-2xl border border-cyan-500/25 bg-cyan-950/20 p-4 text-xs text-slate-300">
+            <p class="font-semibold text-cyan-300">How to connect a live Google Sheet in 3 steps:</p>
+            <ol class="mt-1.5 list-inside list-decimal space-y-1 text-slate-300">
+              <li>Download the CSV templates below and import them into 3 tabs (<code class="text-cyan-200">Stocks</code>, <code class="text-cyan-200">Funds</code>, <code class="text-cyan-200">ETFs</code>) in Google Sheets.</li>
+              <li>Use <code class="text-cyan-200">=GOOGLEFINANCE("STO:INVE-B", "pe")</code> or <code class="text-cyan-200">=GOOGLEFINANCE("NASDAQ:AAPL", "price")</code> for live metrics.</li>
+              <li>In Google Sheets, click <strong class="text-white">File → Share → Publish to web → Comma-separated values (.csv)</strong> and paste each tab's link below.</li>
+            </ol>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button data-csvtemplate="stocks" class="download-csv-template-btn rounded-xl border border-slate-700 bg-slate-800/90 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              ⬇ Stocks Template (.csv)
+            </button>
+            <button data-csvtemplate="funds" class="download-csv-template-btn rounded-xl border border-slate-700 bg-slate-800/90 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              ⬇ Funds Template (.csv)
+            </button>
+            <button data-csvtemplate="etfs" class="download-csv-template-btn rounded-xl border border-slate-700 bg-slate-800/90 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              ⬇ ETFs Template (.csv)
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3">
+            <div>
+              <label for="sheetStocksCsvUrl" class="mb-1 block text-xs font-medium text-slate-400">Stocks Published CSV URL</label>
+              <input id="sheetStocksCsvUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=0&single=true&output=csv" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="sheetFundsCsvUrl" class="mb-1 block text-xs font-medium text-slate-400">Funds Published CSV URL</label>
+              <input id="sheetFundsCsvUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=12345&single=true&output=csv" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="sheetEtfsCsvUrl" class="mb-1 block text-xs font-medium text-slate-400">ETFs Published CSV URL</label>
+              <input id="sheetEtfsCsvUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=67890&single=true&output=csv" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+              <input id="sheetAutoSyncCheckbox" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-0" />
+              <span>Auto-sync from Google Sheets automatically whenever this dashboard opens</span>
+            </label>
+            <button id="saveAndSyncSheetsBtn" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400">
+              Save URLs & Sync Now
+            </button>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 3: PYTHON YFINANCE SCRIPT -->
+        <div id="sync-pane-python" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-slate-300">Add any Swedish, US, or European ticker to <code class="text-cyan-300">STOCK_TICKERS</code> or <code class="text-cyan-300">ETF_TICKERS</code> inside <code class="text-cyan-300">permanent_dashboard_auto_updater.py</code> and run <code class="text-cyan-300">py permanent_dashboard_auto_updater.py</code> — US stocks need no exchange suffix on Yahoo Finance:</p>
+            <button id="copyPythonScriptBtn" class="rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-500/25">
+              Copy Snippet
+            </button>
+          </div>
+          <pre id="pythonAutomationScriptCode" class="max-h-72 overflow-auto rounded-2xl border border-slate-800 bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-slate-200"># 1. Open permanent_dashboard_auto_updater.py and add 1 line per US/Nordic stock:
+STOCK_TICKERS["Apple"] = "AAPL"
+STOCK_TICKERS["Microsoft"] = "MSFT"
+STOCK_TICKERS["Realty Income"] = "O"
+STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yahoo
+
+# 2. Or add a new Swedish mutual fund in manual_overrides.json:
+# {
+#   "Storebrand Global All Countries A SEK": {
+#     "assetType": "Fund",
+#     "category": "Global",
+#     "fee": 0.31,
+#     "nav": 245.50
+#   }
+# }
+
+# 3. Run in PowerShell inside D:\Ekonomi dashboard:
+# py permanent_dashboard_auto_updater.py</pre>
+        </div>
+
+        <!-- SUB-TAB 4: ADD NEW SECURITY IN BROWSER -->
+        <div id="sync-pane-addnew" class="hidden space-y-4">
+          <div class="rounded-2xl border border-emerald-500/25 bg-emerald-950/20 p-3.5 text-xs text-slate-300">
+            <strong class="text-emerald-300">Quick Add Single Security:</strong> Add a new Stock, Fund, or ETF right now. It saves to your browser immediately, and you can click <strong class="text-white">⬇ Export Updated HTML</strong> above to bake it permanently into your HTML file (then add its Yahoo symbol to <code class="text-cyan-200">permanent_dashboard_auto_updater.py</code> for future auto-updates).
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label for="newSecType" class="mb-1 block text-xs font-medium text-slate-400">Asset Type</label>
+              <select id="newSecType" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none">
+                <option value="Stock">Stock</option>
+                <option value="Fund">Fund (Mutual Fund)</option>
+                <option value="ETF">ETF</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="newSecName" class="mb-1 block text-xs font-medium text-slate-400">Security Name (exact Avanza name)</label>
+              <input id="newSecName" type="text" placeholder="E.g. Apple, Microsoft, Realty Income, or Storebrand Global All Countries A SEK" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <div>
+              <label for="newSecCategory" class="mb-1 block text-xs font-medium text-slate-400">Sector / Category</label>
+              <select id="newSecCategory" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none">
+                <!-- Populated dynamically based on newSecType -->
+              </select>
+            </div>
+            <div>
+              <label for="newSecCurrency" class="mb-1 block text-xs font-medium text-slate-400">Currency</label>
+              <select id="newSecCurrency" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none">
+                <option value="USD">USD (US Market)</option>
+                <option value="SEK">SEK (Sweden)</option>
+                <option value="EUR">EUR (Europe)</option>
+              </select>
+            </div>
+            <div>
+              <label for="newSecPrice" class="mb-1 block text-xs font-medium text-slate-400">Last Price / NAV</label>
+              <input id="newSecPrice" type="number" step="0.01" placeholder="100.00" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="newSecYieldOrFee" class="mb-1 block text-xs font-medium text-slate-400">Div. Yield % (or Fund Fee %)</label>
+              <input id="newSecYieldOrFee" type="number" step="0.01" placeholder="2.50" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-300">
+              <label class="flex cursor-pointer items-center gap-2">
+                <input id="newSecHolding" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-0" />
+                <span>Mark as Owned</span>
+              </label>
+              <label data-avanza class="flex cursor-pointer items-center gap-2">
+                <input id="newSecRateDiscount" type="checkbox" checked class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-0" />
+                <span>Eligible for Margin Rate Discount (80% LTV)</span>
+              </label>
+            </div>
+            <button id="createNewSecurityBtn" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400">
+              + Add Security to Dashboard
+            </button>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 5: UPDATING & MAINTENANCE GUIDE -->
+        <div id="sync-pane-guide" class="hidden space-y-5 text-xs text-slate-300">
+          <!-- 0. Interactive Stock / ETF Auto-Updater Builder -->
+          <div class="rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-950/30 via-slate-900 to-cyan-950/20 p-4 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="rounded-lg bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-300">INTERACTIVE BUILDER</span>
+                <h3 class="text-sm font-bold text-white">Add a Stock or ETF to Your Python Auto-Updater</h3>
+              </div>
+              <span class="text-[11px] text-slate-400">Auto-formats Yahoo Finance tickers (.ST, .HE, .DE, US)</span>
+            </div>
+
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+              <div class="lg:col-span-4">
+                <label for="guideNewTickerName" class="mb-1 block text-[11px] font-medium text-slate-300">Company / ETF Name</label>
+                <input id="guideNewTickerName" type="text" placeholder="E.g. AI Revenue Assistant Software or Apple" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none" />
+              </div>
+
+              <div class="lg:col-span-2">
+                <label for="guideNewTickerSymbol" class="mb-1 block text-[11px] font-medium text-slate-300">Short Name / Ticker</label>
+                <input id="guideNewTickerSymbol" type="text" placeholder="E.g. aira or AAPL" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-cyan-300 placeholder-slate-500 focus:border-emerald-500 focus:outline-none" />
+              </div>
+
+              <div class="lg:col-span-2">
+                <label for="guideNewTickerMarket" class="mb-1 block text-[11px] font-medium text-slate-300">Market / Suffix</label>
+                <select id="guideNewTickerMarket" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+                  <option value="SE">Sweden (.ST)</option>
+                  <option value="US">USA (No suffix)</option>
+                  <option value="FI">Finland (.HE)</option>
+                  <option value="NO">Norway (.OL)</option>
+                  <option value="DK">Denmark (.CO)</option>
+                  <option value="DE">Germany (.DE)</option>
+                  <option value="RAW">Exact As Typed</option>
+                </select>
+              </div>
+
+              <div class="lg:col-span-2">
+                <label for="guideNewTickerType" class="mb-1 block text-[11px] font-medium text-slate-300">Type</label>
+                <select id="guideNewTickerType" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+                  <option value="Stock">Stock</option>
+                  <option value="ETF">ETF</option>
+                </select>
+              </div>
+
+              <div data-avanza class="lg:col-span-2">
+                <label for="guideNewTickerLtv" class="mb-1 block text-[11px] font-medium text-slate-300">Avanza LTV (%)</label>
+                <select id="guideNewTickerLtv" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none">
+                  <option value="80">80% LTV</option>
+                  <option value="70">70% LTV</option>
+                  <option value="50">50% LTV</option>
+                  <option value="0" selected>0% LTV</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-1.5">
+                  <label for="guideNewTickerSector" class="text-[11px] text-slate-400">Sector:</label>
+                  <select id="guideNewTickerSector" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none">
+                    <option value="Defense & Tech">Defense & Tech</option>
+                    <option value="Industrials & Engineering">Industrials & Engineering</option>
+                    <option value="Banks & Financials">Banks & Financials</option>
+                    <option value="Investment Companies">Investment Companies</option>
+                    <option value="Real Estate">Real Estate</option>
+                    <option value="Telecom & Consumer">Telecom & Consumer</option>
+                    <option value="Healthcare & Pharmacy">Healthcare & Pharmacy</option>
+                    <option value="Automotive">Automotive</option>
+                  </select>
+                </div>
+                <label class="flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-300">
+                  <input id="guideNewTickerRateDisc" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-0" />
+                  <span>Rate Discount (Ränterabatt)</span>
+                </label>
+              </div>
+              <span id="guideResolvedTickerBadge" class="rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 font-mono text-[11px] text-cyan-300">
+                Yahoo Ticker: —
+              </span>
+            </div>
+
+            <!-- Live Generated Python Line -->
+            <div class="mt-3 rounded-xl border border-slate-800 bg-slate-950 p-3">
+              <div class="mb-1 flex items-center justify-between text-[10px] text-slate-400">
+                <span>Generated Python Entry (for STOCK_TICKERS / ETF_TICKERS)</span>
+                <span class="text-emerald-400">Ready to inject</span>
+              </div>
+              <pre id="guideGeneratedPyLine" class="overflow-x-auto font-mono text-[11px] text-emerald-300">    # Enter a company name and short name above to generate the Python updater line...</pre>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <button id="guideCopyPyLineBtn" type="button" class="rounded-xl bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400">
+                Copy Python Line
+              </button>
+              <button id="guideCopyPsInjectBtn" type="button" class="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400" title="Copies a PowerShell command that automatically adds this stock to permanent_dashboard_auto_updater.py and runs it">
+                ⚡ Copy PowerShell Auto-Add & Run
+              </button>
+              <button id="guideWritePyFileBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25" title="Directly select and update permanent_dashboard_auto_updater.py on disk (or copies PowerShell command in Firefox/LibreWolf)">
+                Select & Update .py File
+              </button>
+              <button id="guideAddToBrowserNowBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                + Also Add to Browser Now
+              </button>
+            </div>
+          </div>
+
+          <!-- 0B. Interactive Swedish Mutual Fund Builder (manual_overrides.json) -->
+          <div class="rounded-2xl border border-purple-500/40 bg-gradient-to-br from-purple-950/30 via-slate-900 to-indigo-950/20 p-4 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="rounded-lg bg-purple-500/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-purple-300">SWEDISH FUNDS BUILDER</span>
+                <h3 class="text-sm font-bold text-white">Add or Update a Swedish Mutual Fund (manual_overrides.json)</h3>
+              </div>
+              <span class="text-[11px] text-slate-400">Stacks safely into manual_overrides.json with zero JSON comma errors</span>
+            </div>
+
+            <!-- Optional 1-Row Avanza Quick-Fill -->
+            <div data-avanza class="mt-3 rounded-xl border border-slate-800 bg-slate-950/80 p-2.5">
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <span class="shrink-0 text-[11px] font-medium text-purple-300">Optional Avanza Quick-Fill:</span>
+                <input id="guideFundAvanzaQuickPaste" type="text" placeholder="Paste 1 copied row from Avanza's fund list (auto-fills Name, NAV, Fee, Sharpe & Returns)..." class="w-full rounded-lg border border-slate-700/80 bg-slate-900 px-2.5 py-1.5 font-mono text-[11px] text-slate-200 placeholder-slate-500 focus:border-purple-500 focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+              <div class="lg:col-span-5">
+                <label for="guideNewFundName" class="mb-1 block text-[11px] font-medium text-slate-300">Fund Name (exact Avanza name)</label>
+                <input id="guideNewFundName" type="text" placeholder="E.g. Storebrand Global All Countries A SEK" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-purple-500 focus:outline-none" />
+              </div>
+
+              <div class="lg:col-span-3">
+                <label for="guideNewFundCategory" class="mb-1 block text-[11px] font-medium text-slate-300">Category</label>
+                <select id="guideNewFundCategory" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-white focus:border-purple-500 focus:outline-none">
+                  <option value="Global">Global</option>
+                  <option value="Sweden">Sweden</option>
+                  <option value="Small Cap">Small Cap</option>
+                  <option value="Emerging Markets">Emerging Markets</option>
+                  <option value="Europe">Europe</option>
+                  <option value="USA">USA</option>
+                  <option value="Fixed Income / Balanced / Sector">Fixed Income / Balanced / Sector</option>
+                </select>
+              </div>
+
+              <div class="lg:col-span-2">
+                <label for="guideNewFundFee" class="mb-1 block text-[11px] font-medium text-slate-300">Total Fee (%)</label>
+                <input id="guideNewFundFee" type="number" step="0.01" min="0" placeholder="0.31" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-cyan-300 placeholder-slate-600 focus:border-purple-500 focus:outline-none" />
+              </div>
+
+              <div class="lg:col-span-2">
+                <label for="guideNewFundNav" class="mb-1 block text-[11px] font-medium text-slate-300">NAV (SEK)</label>
+                <input id="guideNewFundNav" type="number" step="0.01" min="0" placeholder="245.50" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white placeholder-slate-600 focus:border-purple-500 focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="mt-2.5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-12">
+              <div class="lg:col-span-2">
+                <label for="guideNewFundY1" class="mb-1 block text-[11px] font-medium text-slate-300">1Y Return (%)</label>
+                <input id="guideNewFundY1" type="number" step="0.01" placeholder="18.20" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-emerald-300 placeholder-slate-600 focus:border-purple-500 focus:outline-none" />
+              </div>
+
+              <div class="lg:col-span-2">
+                <label for="guideNewFundY3" class="mb-1 block text-[11px] font-medium text-slate-300">3Y Return (%)</label>
+                <input id="guideNewFundY3" type="number" step="0.01" placeholder="45.10" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-emerald-300 placeholder-slate-600 focus:border-purple-500 focus:outline-none" />
+              </div>
+
+              <div class="lg:col-span-2">
+                <label for="guideNewFundY5" class="mb-1 block text-[11px] font-medium text-slate-300">5Y Return (%)</label>
+                <input id="guideNewFundY5" type="number" step="0.01" placeholder="76.40" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-emerald-300 placeholder-slate-600 focus:border-purple-500 focus:outline-none" />
+              </div>
+
+              <div class="lg:col-span-2">
+                <label for="guideNewFundSharpe" class="mb-1 block text-[11px] font-medium text-slate-300">Sharpe Ratio</label>
+                <input id="guideNewFundSharpe" type="number" step="0.01" placeholder="1.05" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-200 placeholder-slate-600 focus:border-purple-500 focus:outline-none" />
+              </div>
+
+              <div class="lg:col-span-2">
+                <label for="guideNewFundRating" class="mb-1 block text-[11px] font-medium text-slate-300">Rating / Risk</label>
+                <div class="flex gap-1.5">
+                  <select id="guideNewFundRating" title="Morningstar Stars" class="w-1/2 rounded-xl border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-amber-300 focus:border-purple-500 focus:outline-none">
+                    <option value="">— ★</option>
+                    <option value="5">5 ★</option>
+                    <option value="4" selected>4 ★</option>
+                    <option value="3">3 ★</option>
+                    <option value="2">2 ★</option>
+                    <option value="1">1 ★</option>
+                  </select>
+                  <select id="guideNewFundRisk" title="Risk Class (1-7)" class="w-1/2 rounded-xl border border-slate-700 bg-slate-950 px-2 py-2 font-mono text-xs text-white focus:border-purple-500 focus:outline-none">
+                    <option value="1">R1</option>
+                    <option value="2">R2</option>
+                    <option value="3">R3</option>
+                    <option value="4" selected>R4</option>
+                    <option value="5">R5</option>
+                    <option value="6">R6</option>
+                    <option value="7">R7</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex items-end pb-2 lg:col-span-2">
+                <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-200">
+                  <input id="guideNewFundHolding" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-purple-500 focus:ring-0" />
+                  <span>Mark as Owned</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Live Generated JSON Entry -->
+            <div class="mt-3 rounded-xl border border-slate-800 bg-slate-950 p-3">
+              <div class="mb-1 flex items-center justify-between text-[10px] text-slate-400">
+                <span>Generated JSON Entry (for manual_overrides.json)</span>
+                <span class="text-purple-400">Valid JSON syntax</span>
+              </div>
+              <pre id="guideGeneratedFundJson" class="overflow-x-auto font-mono text-[11px] leading-relaxed text-purple-200">  // Enter a fund name above to generate the manual_overrides.json entry...</pre>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <button id="guideCopyFundJsonBtn" type="button" class="rounded-xl bg-purple-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-purple-400">
+                Copy JSON Entry
+              </button>
+              <button id="guideCopyFundPsBtn" type="button" class="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400" title="Copies a PowerShell command that safely inserts this fund into manual_overrides.json and runs the updater">
+                ⚡ Copy PowerShell Auto-Add & Run
+              </button>
+              <button id="guideWriteOverridesFileBtn" type="button" class="rounded-xl border border-purple-500/40 bg-purple-500/15 px-3 py-2 text-xs font-semibold text-purple-200 transition hover:bg-purple-500/25" title="Directly select and update manual_overrides.json on disk (or copies PowerShell command in Firefox/LibreWolf)">
+                Select & Update manual_overrides.json
+              </button>
+              <button id="guideAddFundToBrowserBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                + Also Add to Browser Now
+              </button>
+            </div>
+          </div>
+
+          <!-- 1. Cheat Sheet Cards: Stocks/ETFs vs Mutual Funds -->
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <!-- Stocks & ETFs -->
+            <div class="flex flex-col justify-between rounded-2xl border border-cyan-500/30 bg-cyan-950/15 p-4">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="rounded-lg bg-cyan-500/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-cyan-300">STOCKS & ETFS</span>
+                  <span class="text-[11px] text-slate-400">Automatic via Yahoo Finance</span>
+                </div>
+                <h3 class="mt-2 text-sm font-bold text-white">1. Updating & Adding Swedish, US, or EU Stocks</h3>
+                <p class="mt-1 leading-relaxed text-slate-300">
+                  Run your Python updater inside <code class="rounded bg-slate-950 px-1.5 py-0.5 text-cyan-200">D:\Ekonomi dashboard</code> to refresh live prices, intraday high/low, fundamentals, and <code class="text-cyan-200">1D–5Y</code> returns permanently in your HTML file:
+                </p>
+                <div class="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 font-mono text-[11px] text-emerald-300">
+                  <span id="guidePsCommandText">py permanent_dashboard_auto_updater.py</span>
+                  <button id="copyPsRunCmdBtn" class="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[10px] font-sans font-semibold text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                    Copy
+                  </button>
+                </div>
+                <p class="mt-3 font-semibold text-white">To add a brand-new US, Swedish, or EU Stock / ETF:</p>
+                <ol class="mt-1 list-inside list-decimal space-y-1 text-slate-300">
+                  <li>Open <code class="text-cyan-200">permanent_dashboard_auto_updater.py</code> in VS Code.</li>
+                  <li>Add 1 line to <code class="text-cyan-200">STOCK_TICKERS</code> or <code class="text-cyan-200">ETF_TICKERS</code> (US tickers need no suffix):</li>
+                </ol>
+                <pre class="mt-2 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-2.5 font-mono text-[11px] text-slate-200">"Apple": "AAPL",
+"Realty Income": "O",
+"Nibe Industrier B": "NIBE-B.ST",</pre>
+              </div>
+              <p class="mt-3 text-[11px] text-slate-400">
+                Then run <code class="text-cyan-300">py permanent_dashboard_auto_updater.py</code> — it automatically assigns a new ID, detects USD/SEK/EUR and dividend frequency, and injects it permanently.
+              </p>
+            </div>
+
+            <!-- Swedish Mutual Funds -->
+            <div class="flex flex-col justify-between rounded-2xl border border-purple-500/30 bg-purple-950/15 p-4">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="rounded-lg bg-purple-500/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-purple-300">MUTUAL FUNDS</span>
+                  <span class="text-[11px] text-slate-400">Managed via manual_overrides.json</span>
+                </div>
+                <h3 class="mt-2 text-sm font-bold text-white">2. Updating & Adding Mutual Funds</h3>
+                <p class="mt-1 leading-relaxed text-slate-300">
+                  Swedish mutual funds aren't listed on Yahoo Finance. Keep them in <code class="rounded bg-slate-950 px-1.5 py-0.5 text-purple-200">manual_overrides.json</code> — <strong class="text-white">always stack new funds below existing ones</strong> (never replace previous entries!) separated by a comma <code class="text-amber-300">,</code>:
+                </p>
+                <div class="mt-2 flex items-center justify-between">
+                  <span class="text-[11px] font-medium text-slate-400">Valid multi-fund JSON structure:</span>
+                  <button id="copyOverridesTemplateBtn" class="rounded-lg border border-purple-500/40 bg-purple-500/15 px-2.5 py-1 text-[10px] font-semibold text-purple-200 transition hover:bg-purple-500/25">
+                    Copy JSON Template
+                  </button>
+                </div>
+                <pre id="guideOverridesJsonExample" class="mt-1.5 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-2.5 font-mono text-[11px] leading-relaxed text-slate-200">{
+  "_comment": "Stack new mutual funds below existing entries separated by commas.",
+  "Storebrand Global All Countries A SEK": {
+    "assetType": "Fund",
+    "category": "Global",
+    "fee": 0.31,
+    "nav": 245.50,
+    "y1": 18.20,
+    "y5": 76.40
+  },
+  "Next Fund Name Here": {
+    "assetType": "Fund",
+    "category": "Sweden",
+    "fee": 0.40,
+    "nav": 120.00,
+    "y1": 14.50,
+    "y5": 52.10
+  }
+}</pre>
+              </div>
+              <p class="mt-2.5 text-[11px] text-slate-400">
+                Save with <strong class="text-white">Ctrl + S</strong> (check bottom-left of VS Code for <code class="text-emerald-300">0 errors</code>), then run <code class="text-cyan-300">py permanent_dashboard_auto_updater.py</code>.
+              </p>
+            </div>
+          </div>
+
+          <!-- 2. Important Tip on Browser Cache vs Permanent HTML -->
+          <div class="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="font-semibold text-amber-300">Important Tip: Seeing New Python Updates in Your Browser</p>
+              <span class="rounded-md bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] text-amber-200">localStorage vs HTML File</span>
+            </div>
+            <p class="mt-1 text-slate-300">
+              If you previously made temporary edits in the browser (via <strong class="text-white">Avanza Copy-Paste</strong> or <strong class="text-white">+ Add New Security</strong>), your browser's <code class="text-amber-200">localStorage</code> overrides the underlying HTML file. After running <code class="text-cyan-300">py permanent_dashboard_auto_updater.py</code>, click <strong class="text-white">Reset to Snapshot</strong> in the toolbar above so your browser displays the freshly updated HTML file.
+            </p>
+          </div>
+
+          <!-- 3. Recommended Update Schedule & Hands-Free Automation -->
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div class="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/70 lg:col-span-7">
+              <div class="border-b border-slate-800 px-4 py-2.5 font-semibold text-white">
+                Recommended Maintenance Cadence (Save Time)
+              </div>
+              <table class="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-800 bg-slate-900/90 text-[10px] text-slate-400">
+                    <th class="px-3 py-2">Frequency</th>
+                    <th class="px-3 py-2">What to Update</th>
+                    <th class="px-3 py-2">Best Method</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60 text-slate-300">
+                  <tr>
+                    <td class="whitespace-nowrap px-3 py-2 font-semibold text-emerald-300">Daily / Weekly</td>
+                    <td class="px-3 py-2">Stock & ETF prices, high/low, 1D–5Y returns</td>
+                    <td class="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-cyan-300">Python Auto-Updater</td>
+                  </tr>
+                  <tr>
+                    <td class="whitespace-nowrap px-3 py-2 font-semibold text-cyan-300">Monthly</td>
+                    <td class="px-3 py-2">Mutual fund NAVs & 1Y–5Y returns</td>
+                    <td class="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-purple-300">manual_overrides.json / Avanza</td>
+                  </tr>
+                  <tr>
+                    <td class="whitespace-nowrap px-3 py-2 font-semibold text-amber-300">Quarterly</td>
+                    <td class="px-3 py-2">P/E, P/B, ROE, EV/EBIT & annual dividends</td>
+                    <td class="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-cyan-300">Python Auto-Updater</td>
+                  </tr>
+                  <tr>
+                    <td class="whitespace-nowrap px-3 py-2 font-semibold text-slate-300">Semi-Annually</td>
+                    <td class="px-3 py-2">Avanza LTV (%) & margin rate discount rules</td>
+                    <td class="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-purple-300">manual_overrides.json</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-950/70 p-4 lg:col-span-5">
+              <div>
+                <h4 class="font-bold text-white">Hands-Free Windows Schedule</h4>
+                <p class="mt-1 text-slate-400">Auto-update every weekday at <strong class="text-slate-200">22:15</strong> after Stockholm, Xetra & NYSE/Nasdaq close:</p>
+                <ol class="mt-2 list-inside list-decimal space-y-1 text-[11px] text-slate-300">
+                  <li>Open <strong class="text-white">Windows Task Scheduler</strong> → <strong class="text-white">Create Basic Task</strong>.</li>
+                  <li>Trigger: <strong class="text-white">Weekly</strong> (Mon–Fri) at <code class="text-cyan-300">22:15</code>.</li>
+                  <li>Action: <strong class="text-white">Start a program</strong> → Program: <code class="text-cyan-300">py</code>.</li>
+                  <li>Arguments: <code class="text-cyan-300">permanent_dashboard_auto_updater.py</code>.</li>
+                  <li>Start in: <code class="text-cyan-300">D:\Ekonomi dashboard</code>.</li>
+                </ol>
+              </div>
+              <p class="mt-3 text-[11px] text-slate-500">
+                Every run automatically saves a timestamped backup in <code class="text-slate-400">backups/</code> (last 10 kept).
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="mx-auto max-w-[1640px] px-4 py-6 sm:px-6">
+    <!-- New price alerts from watchlist targets (js/price-alerts.js), shown on every tab until dismissed -->
+    <section id="paBanner" role="status" class="mb-6 hidden rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4"></section>
+
+    <!-- START PAGE: OVERVIEW (js/overview.js) -->
+    <div id="view-overview" class="space-y-6">
+      <div class="relative">
+        <label for="ovSearch" class="sr-only">Find a stock, fund or ETF</label>
+        <input id="ovSearch" type="search" autocomplete="off" placeholder="Find any stock, fund or ETF..." class="w-full rounded-2xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-sm text-white placeholder-slate-400 focus:border-cyan-500 focus:outline-none" />
+        <div id="ovResults" class="absolute inset-x-0 top-full z-20 mt-1 hidden rounded-2xl border border-slate-700 bg-slate-900 p-1.5 shadow-2xl"></div>
+      </div>
+      <section id="ovDetail" class="hidden rounded-2xl border border-cyan-500/40 bg-slate-900/75 p-4 sm:p-5"></section>
+      <div id="ovCards" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 class="text-base font-bold text-white">Portfolio value over time</h2><div id="histControls" class="flex flex-wrap gap-1.5"></div></div>
+        <div id="histSummary"></div>
+        <div id="histPlot" class="mt-4 hidden h-64"><canvas id="histChart" role="img" aria-label="Portfolio value per day; the same numbers are in the table below"></canvas></div>
+        <p id="histNote" class="mt-2 text-xs text-amber-300 empty:hidden"></p>
+        <details id="histTableBox" class="mt-3 hidden text-xs"><summary class="cursor-pointer font-semibold text-cyan-300">Show daily values</summary><div id="histTable" class="mt-2 max-h-72 overflow-auto"></div></details>
+      </section>
+      <div class="grid gap-6 lg:grid-cols-2">
+        <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+          <h2 class="mb-3 flex items-center gap-2 text-base font-bold text-white">Needs attention <span id="ovAlertCount" class="font-mono text-sm font-semibold text-slate-400"></span></h2>
+          <div id="ovAlerts" class="-mx-2 max-h-96 overflow-y-auto"></div>
+        </section>
+        <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 class="text-base font-bold text-white">Movers</h2><div id="ovMoverControls" class="flex flex-wrap gap-1.5"></div></div>
+          <div id="ovMovers" class="grid gap-6 sm:grid-cols-2"></div>
+        </section>
+        <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+          <div class="mb-2 flex items-center justify-between gap-2"><h2 class="text-base font-bold text-white">Upcoming dividends</h2><button type="button" onclick="switchTab('holdings')" class="text-xs font-semibold text-cyan-300 hover:underline">Full calendar</button></div>
+          <div id="ovPayouts"></div>
+          <p class="mt-2 text-xs text-slate-400">Estimated from the past year's payments, before tax.</p>
+        </section>
+        <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+          <div class="mb-2 flex items-center justify-between gap-2"><h2 class="text-base font-bold text-white">Watchlists</h2><button type="button" onclick="switchTab('lab')" class="text-xs font-semibold text-cyan-300 hover:underline">Open watchlists</button></div>
+          <div id="ovWatch"></div>
+        </section>
+      </div>
+      <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <div class="mb-3"><h2 class="text-base font-bold text-white">News summary <span class="ml-1 rounded-full bg-slate-800 px-2 py-0.5 align-middle text-xs font-semibold text-slate-300">AI</span></h2>
+          <p class="mt-1 text-xs text-slate-400">The companies with the most headlines in the last few days, summed up so you don't have to read every article. Your holdings and watchlists come first.</p></div>
+        <div id="newsSummaryList"></div>
+        <p id="newsSummaryNote" class="mt-2 text-xs text-slate-400"></p>
+      </section>
+      <div class="grid gap-6 lg:grid-cols-3">
+      <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 lg:col-span-2">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 class="flex items-center gap-2 text-base font-bold text-white">News <span id="newsCount" class="font-mono text-sm font-semibold text-slate-400"></span></h2><div id="newsControls" class="flex flex-wrap gap-1.5"></div></div>
+        <div id="newsKeywordBar" class="mb-3 flex flex-wrap gap-1.5 empty:hidden"></div>
+        <div id="newsList" class="max-h-[32rem] overflow-y-auto"></div>
+        <p id="newsNote" class="mt-2 text-xs text-slate-400"></p>
+      </section>
+      <section class="min-w-0 self-start rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <h2 class="text-base font-bold text-white">US politicians' trades</h2>
+        <p class="mt-2 text-xs text-slate-300">Members of the US Congress must report their stock trades, usually within 45 days. Capitol Trades lists them: who traded, which company, buy or sell, and the size range.</p>
+        <a href="https://www.capitoltrades.com/trades" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400">Open latest trades on Capitol Trades ↗</a>
+        <a href="https://www.capitoltrades.com/issuers" target="_blank" rel="noopener noreferrer" class="mt-2 block text-xs font-semibold text-cyan-300 hover:underline">Most traded companies ↗</a>
+        <ul class="mt-3 list-disc space-y-1 pl-4 text-xs text-slate-400">
+          <li>Trades are shown weeks after they happen, so prices have often moved already.</li>
+          <li>Sizes are ranges, such as 1K–15K USD, not exact amounts.</li>
+          <li>A politician's trade is information, not a reason to buy or sell.</li>
+        </ul>
+        <p class="mt-3 text-xs text-slate-500">Opens on their site. Capitol Trades blocks automatic downloads, so the dashboard links to it instead of copying its list.</p>
+      </section>
+      </div>
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 class="text-base font-bold text-white">Back up everything</h2>
+            <p class="mt-1 text-xs text-slate-400">Holdings, watchlists, simulations and history are only saved in this browser. <span id="bkStatus"></span></p></div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="bkExport()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Save full backup</button>
+            <label class="cursor-pointer focus-within:border-cyan-500 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Restore full backup<input id="bkInput" type="file" accept=".json,application/json" class="sr-only" onchange="bkPick(this)"></label>
+          </div>
+        </div>
+        <div id="bkConfirm" role="alert" class="mt-4 hidden rounded-xl border border-amber-500/40 bg-amber-500/10 p-4"></div>
+      </section>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: STOCKS (35)                                                   -->
+    <!-- ===================================================================== -->
+    <div id="view-stocks" class="hidden space-y-6">
+      <!-- 1.1 Stock KPI Cards -->
+      <section class="kpi-row grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Tracked Stocks</span>
+            <span class="whitespace-nowrap rounded-lg bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">5 Owned</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiTotalStocksCount" class="text-2xl font-bold text-white">35</span>
+            <span id="stockFilteredCountBadge" class="text-xs text-slate-400">(35 shown now)</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Incl. 5 Nordic major banks in Banks & Financials</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Avg. Dividend Yield</span>
+            <span class="whitespace-nowrap rounded-lg bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-400">Max 7.26%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-white">2.47%</span>
+            <span class="text-xs text-slate-400">all stocks</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Top: <span class="text-emerald-300 font-medium">Cibus 7.26%</span> • Tele2 6.27% • Swedbank 5.19%</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Avg. P/E (pos.)</span>
+            <span class="whitespace-nowrap rounded-lg bg-cyan-500/10 px-2 py-0.5 text-xs font-semibold text-cyan-300">Lowest 4.25x</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-white">20.92x</span>
+            <span class="text-xs text-slate-400">profitable</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Bank avg. P/E: <span class="text-cyan-300 font-medium">14.52x</span> (Nordea 11.76x)</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Avg. ROE</span>
+            <span class="whitespace-nowrap rounded-lg bg-purple-500/10 px-2 py-0.5 text-xs font-semibold text-purple-300">Max 44.91%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-white">17.98%</span>
+            <span class="text-xs text-slate-400">return on equity</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Top: <span class="text-purple-300 font-medium">Clas Ohlson 44.9%</span> • Tele2 42.2%</p>
+        </div>
+
+        <div data-avanza class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">80% Loan-to-Value</span>
+            <span class="whitespace-nowrap rounded-lg bg-blue-500/10 px-2 py-0.5 text-xs font-semibold text-blue-300">Rate Discount</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-white">25</span>
+            <span class="text-xs text-slate-400">stocks</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">All 5 banks qualify for 80% LTV & rate discount</p>
+        </div>
+      </section>
+
+      <!-- 1.2 Stock Filters -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg sm:p-5">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+          <div class="lg:col-span-3">
+            <label for="stockSearchInput" class="mb-1.5 block text-xs font-medium text-slate-400">Search stock name</label>
+            <div class="relative">
+              <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+              </svg>
+              <input
+                id="stockSearchInput"
+                type="text"
+                placeholder="E.g. Investor, Handelsbanken, Apple..."
+                class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-500 transition focus:border-cyan-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="lg:col-span-5">
+            <span class="mb-1.5 block text-xs font-medium text-slate-400">Quick Filters</span>
+            <div id="stockQuickGroup" class="flex flex-wrap gap-1.5 rounded-xl border border-slate-800 bg-slate-950/70 p-1.5">
+              <button data-squick="ALL" class="stock-quick-btn rounded-lg bg-cyan-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950 transition">
+                All
+              </button>
+              <button data-squick="US" class="stock-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                US Stocks
+              </button>
+              <button data-squick="SE" class="stock-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                Swedish
+              </button>
+              <button data-squick="EU" class="stock-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                Other Europe
+              </button>
+              <button data-squick="BANKS" class="stock-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                Banks
+              </button>
+              <button data-squick="DIVIDEND" class="stock-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                Dividend ≥3%
+              </button>
+              <button data-squick="LOW_PE" class="stock-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                Low P/E ≤15
+              </button>
+              <button data-squick="HIGH_ROE" class="stock-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                High ROE ≥20%
+              </button>
+              <button data-avanza data-squick="DISCOUNT" class="stock-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                Rate Discount
+              </button>
+              <button data-squick="MULTI_DIV" class="stock-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                Monthly/Quarterly/Semi
+              </button>
+              <button data-squick="OWNED" class="stock-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                My Holdings
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-2">
+            <div class="mb-1.5 flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-400">Min Dividend Yield</span>
+              <span id="stockMinYieldLabel" class="font-semibold text-emerald-400">0.00%</span>
+            </div>
+            <input id="stockMinYieldSlider" type="range" min="0" max="7.5" step="0.25" value="0" class="w-full py-2" />
+          </div>
+
+          <div class="lg:col-span-2">
+            <div class="mb-1.5 flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-400">Max P/E Ratio</span>
+              <span id="stockMaxPeLabel" class="font-semibold text-cyan-400">All</span>
+            </div>
+            <input id="stockMaxPeSlider" type="range" min="5" max="60" step="1" value="60" class="w-full py-2" />
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-3.5">
+          <div class="flex flex-wrap items-center gap-1.5" id="stockSectorPills">
+            <button data-sector="ALL" class="stock-sector-btn rounded-full border border-cyan-500/60 bg-cyan-500/20 px-3 py-1.5 text-xs font-semibold text-cyan-300 transition">All Sectors</button>
+            <button data-sector="Banks & Financials" class="stock-sector-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Banks & Financials</button>
+            <button data-sector="Investment Companies" class="stock-sector-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Investment Companies</button>
+            <button data-sector="Industrials & Engineering" class="stock-sector-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Industrials & Engineering</button>
+            <button data-sector="Real Estate" class="stock-sector-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Real Estate</button>
+            <button data-sector="Telecom & Consumer" class="stock-sector-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Telecom & Consumer</button>
+            <button data-sector="Defense & Tech" class="stock-sector-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Defense & Tech</button>
+            <button data-sector="Healthcare & Pharmacy" class="stock-sector-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Healthcare & Pharmacy</button>
+            <button data-sector="Automotive" class="stock-sector-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Automotive</button>
+          </div>
+          <button id="resetStockFiltersBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+            Reset Stock Filters
+          </button>
+        </div>
+      </section>
+
+      <!-- 1.5 Full Sortable Stocks Table -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 shadow-lg">
+        <div class="flex flex-col gap-3 border-b border-slate-800 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">All Stocks in Watchlist</h2>
+            <p class="text-xs text-slate-400">Click a column name to sort</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="inline-flex flex-wrap rounded-xl border border-slate-800 bg-slate-950/80 p-1">
+              <button data-stablemode="fundamentals" class="stock-table-mode-btn rounded-lg bg-cyan-500 px-3 py-1 text-xs font-semibold text-slate-950 transition">
+                Dividends & Fundamentals
+              </button>
+              <button data-stablemode="quote" class="stock-table-mode-btn rounded-lg px-3 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                Quote & Intraday (High / Low)
+              </button>
+              <button data-stablemode="history" class="stock-table-mode-btn rounded-lg px-3 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                Historical Performance (1d–5y)
+              </button>
+            </div>
+            <div class="text-xs text-slate-400">
+              Showing <span id="stockTableShownCount" class="font-semibold text-white">35</span> of <span id="stockTableTotalCount">35</span> stocks
+            </div>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="w-full border-collapse text-left text-xs">
+            <thead id="stocksTableHead"></thead>
+            <tbody id="stocksTableBody" class="divide-y divide-slate-800/70">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 1.4 Side-by-Side Stock Comparison & Dividend Simulator -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold text-white">Side-by-Side Stock Comparison & Dividend Simulator</h2>
+              <span id="stockCompareCountBadge" class="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-300">4 / 4 selected</span>
+            </div>
+            <p class="text-xs text-slate-400">Compare key metrics, payout frequency, loan-to-value, and annual cash flow</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950 px-3 py-1.5 text-xs">
+              <span class="text-slate-400">Simulated amount:</span>
+              <input id="stockSimAmountInput" type="number" min="1000" step="1000" value="25000" class="w-20 bg-transparent font-mono font-semibold text-cyan-300 focus:outline-none" />
+              <span class="text-slate-400"><span class="cur">SEK</span></span>
+            </div>
+            <button id="presetStockCoreBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Dividend Core
+            </button>
+            <button id="presetStockHighYieldBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Top 4 High Yield
+            </button>
+            <button id="presetStockBanksBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Major Banks (SHB, Nordea, SEB, Swedbank)
+            </button>
+          </div>
+        </div>
+
+        <div id="stockComparisonGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- 1.3 Stock Charts -->
+      <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+          <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 class="text-base font-bold text-white">Top 12 Dividend Yield (%)</h2>
+              <p class="text-xs text-slate-400">Color-coded by dividend payout frequency per year</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+              <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>12x/yr</span>
+              <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-purple-400"></span>4x/yr</span>
+              <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-cyan-400"></span>2x/yr</span>
+              <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-blue-500"></span>1x/yr</span>
+            </div>
+          </div>
+          <div class="relative h-[330px] w-full">
+            <canvas id="stockYieldBarChart"></canvas>
+          </div>
+        </div>
+
+        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-white">Valuation (P/E) vs. Profitability (ROE %)</h2>
+            <p class="text-xs text-slate-400">Bubble size = dividend yield • Gold border = your holdings</p>
+          </div>
+          <div class="relative h-[330px] w-full">
+            <canvas id="stockPeRoeChart"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: FUNDS (32)                                                    -->
+    <!-- ===================================================================== -->
+    <div id="view-funds" class="hidden space-y-6">
+      <!-- 2.1 Fund KPI Cards -->
+      <section class="kpi-row grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Tracked Funds</span>
+            <span class="whitespace-nowrap rounded-lg bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">2 Owned</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiTotalFundsCount" class="text-2xl font-bold text-white">32</span>
+            <span id="fundFilteredCountBadge" class="text-xs text-slate-400">(32 shown now)</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">24 broad/global/index + 8 Small Cap funds</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Avg. Total Fee</span>
+            <span class="whitespace-nowrap rounded-lg bg-cyan-500/10 px-2 py-0.5 text-xs font-semibold text-cyan-300">Min 0.00%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-white">1.05%</span>
+            <span class="text-xs text-slate-400">index avg. 0.21%</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Lowest: <span class="text-cyan-300 font-medium">Avanza Zero 0.00%</span> • Global 0.10%</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Avg. 5Y Return</span>
+            <span class="whitespace-nowrap rounded-lg bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-300">Max +80.7%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-white">+40.8%</span>
+            <span class="text-xs text-slate-400">cumulative 5Y</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Top: <span class="text-emerald-300 font-medium">SHB USA +80.7%</span> • Carnegie Sv +76.9%</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Avg. Sharpe Ratio</span>
+            <span class="whitespace-nowrap rounded-lg bg-purple-500/10 px-2 py-0.5 text-xs font-semibold text-purple-300">Max 2.22</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-white">0.94</span>
+            <span class="text-xs text-slate-400">risk-adjusted</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Top: <span class="text-purple-300 font-medium">Carnegie HY 2.22</span> • Småbolag 1.48</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Low-Cost Index ≤0.30%</span>
+            <span class="whitespace-nowrap rounded-lg bg-blue-500/10 px-2 py-0.5 text-xs font-semibold text-blue-300">11 Funds</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-white">11</span>
+            <span class="text-xs text-slate-400">core index</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Ideal core for the 60% Growth sleeve</p>
+        </div>
+      </section>
+
+      <!-- 2.2 Fund Filters -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg sm:p-5">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+          <div class="lg:col-span-3">
+            <label for="fundSearchInput" class="mb-1.5 block text-xs font-medium text-slate-400">Search fund name</label>
+            <input
+              id="fundSearchInput"
+              type="text"
+              placeholder="E.g. Länsförsäkringar, Avanza, Spiltan..."
+              class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3 py-2.5 text-sm text-white placeholder-slate-500 transition focus:border-cyan-500 focus:outline-none"
+            />
+          </div>
+
+          <div class="lg:col-span-3">
+            <span class="mb-1.5 block text-xs font-medium text-slate-400">Fund List</span>
+            <div class="flex flex-wrap gap-1.5 rounded-xl border border-slate-800 bg-slate-950/70 p-1.5">
+              <button data-flist="ALL" class="fund-list-btn rounded-lg bg-cyan-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950 transition">All</button>
+              <button data-flist="Funds" class="fund-list-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Funds</button>
+              <button data-flist="Small Cap Funds" class="fund-list-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Small Cap</button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4">
+            <span class="mb-1.5 block text-xs font-medium text-slate-400">Quick Filters</span>
+            <div class="flex flex-wrap gap-1.5 rounded-xl border border-slate-800 bg-slate-950/70 p-1.5">
+              <button data-fquick="ALL" class="fund-quick-btn rounded-lg bg-cyan-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950 transition">All</button>
+              <button data-fquick="LOW_FEE" class="fund-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Fee ≤0.30%</button>
+              <button data-fquick="HIGH_SHARPE" class="fund-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Sharpe ≥1.0</button>
+              <button data-fquick="RATING_4_5" class="fund-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">4–5 Stars</button>
+              <button data-fquick="EM" class="fund-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Emerging Markets</button>
+              <button data-fquick="OWNED" class="fund-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">My Holdings</button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-2">
+            <div class="mb-1.5 flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-400">Max Total Fee</span>
+              <span id="fundMaxFeeLabel" class="font-semibold text-cyan-400">2.50%</span>
+            </div>
+            <input id="fundMaxFeeSlider" type="range" min="0" max="2.50" step="0.05" value="2.50" class="w-full py-2" />
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-3.5">
+          <div class="flex flex-wrap items-center gap-1.5" id="fundCategoryPills">
+            <button data-fcat="ALL" class="fund-cat-btn rounded-full border border-cyan-500/60 bg-cyan-500/20 px-3 py-1.5 text-xs font-semibold text-cyan-300 transition">All Categories</button>
+            <button data-fcat="Global" class="fund-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Global</button>
+            <button data-fcat="Sweden" class="fund-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Sweden</button>
+            <button data-fcat="Small Cap" class="fund-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Small Cap</button>
+            <button data-fcat="Emerging Markets" class="fund-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Emerging Markets</button>
+            <button data-fcat="Europe" class="fund-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Europe</button>
+            <button data-fcat="USA" class="fund-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">USA</button>
+            <button data-fcat="Fixed Income / Balanced / Sector" class="fund-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Fixed Income / Balanced / Sector</button>
+          </div>
+          <button id="resetFundFiltersBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+            Reset Fund Filters
+          </button>
+        </div>
+      </section>
+
+      <!-- 2.5 Full Sortable Funds Table -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 shadow-lg">
+        <div class="flex flex-col gap-3 border-b border-slate-800 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">All Funds in Watchlist</h2>
+            <p class="text-xs text-slate-400">Click any column header to sort • Check boxes on the left to compare up to 4 funds</p>
+          </div>
+          <div class="text-xs text-slate-400">
+            Showing <span id="fundTableShownCount" class="font-semibold text-white">32</span> of <span id="fundTableTotalCount">32</span> funds
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold text-slate-400">
+                <th class="sticky left-0 z-20 bg-slate-950 px-3 py-3.5 text-center">Compare</th>
+                <th data-fsort="name" class="fund-sort-th sticky left-12 z-20 cursor-pointer bg-slate-950 px-3 py-3.5 hover:text-cyan-300">Fund Name ↕</th>
+                <th data-fsort="category" class="fund-sort-th cursor-pointer px-3 py-3.5 hover:text-cyan-300">Category ↕</th>
+                <th data-fsort="nav" class="fund-sort-th cursor-pointer px-3 py-3.5 text-right hover:text-cyan-300">NAV (SEK) ↕</th>
+                <th data-fsort="fee" class="fund-sort-th cursor-pointer px-3 py-3.5 text-right hover:text-cyan-300">Total Fee ↕</th>
+                <th data-fsort="sharpe" class="fund-sort-th cursor-pointer px-3 py-3.5 text-right hover:text-cyan-300">Sharpe ↕</th>
+                <th data-fsort="rating" class="fund-sort-th cursor-pointer px-3 py-3.5 text-center hover:text-cyan-300">Rating ↕</th>
+                <th data-fsort="risk" class="fund-sort-th cursor-pointer px-3 py-3.5 text-center hover:text-cyan-300">Risk ↕</th>
+                <th data-fsort="d1" class="fund-sort-th cursor-pointer px-3 py-3.5 text-right hover:text-cyan-300">1D ↕</th>
+                <th data-fsort="m1" class="fund-sort-th cursor-pointer px-3 py-3.5 text-right hover:text-cyan-300">1M ↕</th>
+                <th data-fsort="m3" class="fund-sort-th cursor-pointer px-3 py-3.5 text-right hover:text-cyan-300">3M ↕</th>
+                <th data-fsort="ytd" class="fund-sort-th cursor-pointer px-3 py-3.5 text-right hover:text-cyan-300">YTD ↕</th>
+                <th data-fsort="y1" class="fund-sort-th cursor-pointer px-3 py-3.5 text-right hover:text-cyan-300">1Y ↕</th>
+                <th data-fsort="y3" class="fund-sort-th cursor-pointer px-3 py-3.5 text-right hover:text-cyan-300">3Y ↕</th>
+                <th data-fsort="y5" class="fund-sort-th cursor-pointer px-3 py-3.5 text-right hover:text-cyan-300">5Y ↕</th>
+              </tr>
+            </thead>
+            <tbody id="fundsTableBody" class="divide-y divide-slate-800/70">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2.4 Side-by-Side Fund Comparison & Fee Impact Simulator -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold text-white">Side-by-Side Fund Comparison & 10-Year Fee Cost</h2>
+              <span id="fundCompareCountBadge" class="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-300">4 / 4 selected</span>
+            </div>
+            <p class="text-xs text-slate-400">Compare ongoing fees, Sharpe ratio, Morningstar rating, and 1Y/3Y/5Y returns</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950 px-3 py-1.5 text-xs">
+              <span class="text-slate-400">Simulated capital:</span>
+              <input id="fundSimAmountInput" type="number" min="1000" step="5000" value="100000" class="w-24 bg-transparent font-mono font-semibold text-cyan-300 focus:outline-none" />
+              <span class="text-slate-400"><span class="cur">SEK</span></span>
+            </div>
+            <button id="presetFundGlobalBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Global Index
+            </button>
+            <button id="presetFundSwedenBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Sweden Core
+            </button>
+            <button id="presetFundSmallCapBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Small Cap
+            </button>
+            <button id="presetFundEmBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Emerging Markets
+            </button>
+          </div>
+        </div>
+
+        <div id="fundComparisonGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- 2.3 Fund Charts -->
+      <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+          <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 class="text-base font-bold text-white">Top 12 Funds by Return (%)</h2>
+              <p class="text-xs text-slate-400">Switch between 5Y, 3Y, 1Y, and YTD cumulative performance</p>
+            </div>
+            <div class="inline-flex rounded-xl border border-slate-800 bg-slate-950/80 p-1">
+              <button data-fbarmetric="y5" class="fund-bar-metric-btn rounded-lg bg-cyan-500 px-2.5 py-1 text-xs font-semibold text-slate-950">5Y</button>
+              <button data-fbarmetric="y3" class="fund-bar-metric-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-800">3Y</button>
+              <button data-fbarmetric="y1" class="fund-bar-metric-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-800">1Y</button>
+              <button data-fbarmetric="ytd" class="fund-bar-metric-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-800">YTD</button>
+            </div>
+          </div>
+          <div class="relative h-[330px] w-full">
+            <canvas id="fundReturnBarChart"></canvas>
+          </div>
+        </div>
+
+        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-white">Total Fee (%) vs. 5-Year Return (%)</h2>
+            <p class="text-xs text-slate-400">Upper-left quadrant = low fees + high 5-year return • Gold border = your holdings</p>
+          </div>
+          <div class="relative h-[330px] w-full">
+            <canvas id="fundFeeScatterChart"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: ETFS (15)                                                     -->
+    <!-- ===================================================================== -->
+    <div id="view-etfs" class="hidden space-y-6">
+      <!-- 3.1 ETF KPI Cards -->
+      <section class="kpi-row grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Tracked ETFs</span>
+            <span class="whitespace-nowrap rounded-lg bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">1 Owned</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiTotalEtfsCount" class="text-2xl font-bold text-white">15</span>
+            <span id="etfFilteredCountBadge" class="text-xs text-slate-400">(15 shown now)</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Listed on Nasdaq Stockholm (SEK) & Xetra (EUR)</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Dividend ETFs</span>
+            <span class="whitespace-nowrap rounded-lg bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-300">Max 12.95%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-white">8</span>
+            <span class="text-xs text-slate-400">paying ETFs</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Avg. yield (paying): <span class="text-emerald-300 font-medium">7.51%</span></p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Avg. Product Fee</span>
+            <span class="whitespace-nowrap rounded-lg bg-cyan-500/10 px-2 py-0.5 text-xs font-semibold text-cyan-300">Min 0.11%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-white">0.32%</span>
+            <span class="text-xs text-slate-400">all 15 ETFs</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Lowest: <span class="text-cyan-300 font-medium">XACT OMXS30 ESG 0.11%</span></p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Avg. Spread</span>
+            <span class="whitespace-nowrap rounded-lg bg-purple-500/10 px-2 py-0.5 text-xs font-semibold text-purple-300">Min 0.01%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-white">0.06%</span>
+            <span class="text-xs text-slate-400">bid-ask spread</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Tightest: <span class="text-purple-300 font-medium">Vanguard All-World 0.01%</span></p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Top 5Y ETF Return</span>
+            <span class="whitespace-nowrap rounded-lg bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-300">Sector Tech</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-emerald-400">+196.9%</span>
+            <span class="text-xs text-slate-400">5Y</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">VanEck Semiconductor • OMXS30 ESG +60.3%</p>
+        </div>
+      </section>
+
+      <!-- 3.2 ETF Filters -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg sm:p-5">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+          <div class="lg:col-span-3">
+            <label for="etfSearchInput" class="mb-1.5 block text-xs font-medium text-slate-400">Search ETF name</label>
+            <input
+              id="etfSearchInput"
+              type="text"
+              placeholder="E.g. XACT, Vanguard, JPM, Global X..."
+              class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3 py-2.5 text-sm text-white placeholder-slate-500 transition focus:border-cyan-500 focus:outline-none"
+            />
+          </div>
+
+          <div class="lg:col-span-6">
+            <span class="mb-1.5 block text-xs font-medium text-slate-400">Quick Filters</span>
+            <div class="flex flex-wrap gap-1.5 rounded-xl border border-slate-800 bg-slate-950/70 p-1.5">
+              <button data-equick="ALL" class="etf-quick-btn rounded-lg bg-cyan-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950 transition">All</button>
+              <button data-equick="DIVIDEND" class="etf-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Paying Dividend</button>
+              <button data-equick="HIGH_YIELD" class="etf-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">High Yield ≥5%</button>
+              <button data-equick="LOW_FEE" class="etf-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Low Fee ≤0.35%</button>
+              <button data-equick="SEK_ONLY" class="etf-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">SEK Listed</button>
+              <button data-equick="LONG_ONLY" class="etf-quick-btn rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Long 1x Only</button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-3">
+            <div class="mb-1.5 flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-400">Max Product Fee</span>
+              <span id="etfMaxFeeLabel" class="font-semibold text-cyan-400">0.70%</span>
+            </div>
+            <input id="etfMaxFeeSlider" type="range" min="0.10" max="0.70" step="0.02" value="0.70" class="w-full py-2" />
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-3.5">
+          <div class="flex flex-wrap items-center gap-1.5" id="etfCategoryPills">
+            <button data-ecat="ALL" class="etf-cat-btn rounded-full border border-cyan-500/60 bg-cyan-500/20 px-3 py-1.5 text-xs font-semibold text-cyan-300 transition">All Categories</button>
+            <button data-ecat="Dividend" class="etf-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Dividend</button>
+            <button data-ecat="Options Strategy" class="etf-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Options Strategy</button>
+            <button data-ecat="Actively Managed" class="etf-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Actively Managed</button>
+            <button data-ecat="Strategy" class="etf-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Strategy</button>
+            <button data-ecat="Equity Index" class="etf-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Equity Index</button>
+            <button data-ecat="Sustainability" class="etf-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Sustainability</button>
+            <button data-ecat="Technology" class="etf-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Technology</button>
+            <button data-ecat="Defense Industry" class="etf-cat-btn rounded-full border border-slate-700/80 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600">Defense Industry</button>
+          </div>
+          <button id="resetEtfFiltersBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+            Reset ETF Filters
+          </button>
+        </div>
+      </section>
+
+      <!-- 3.5 Full Sortable ETFs Table -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 shadow-lg">
+        <div class="flex flex-col gap-3 border-b border-slate-800 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">All ETFs in Watchlist</h2>
+            <p class="text-xs text-slate-400">Switch between overview/history and live intraday quote • Click any column header to sort</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="inline-flex flex-wrap rounded-xl border border-slate-800 bg-slate-950/80 p-1">
+              <button data-etablemode="overview" class="etf-table-mode-btn rounded-lg bg-cyan-500 px-3 py-1 text-xs font-semibold text-slate-950 transition">
+                Dividends & History (1d–5y)
+              </button>
+              <button data-etablemode="quote" class="etf-table-mode-btn rounded-lg px-3 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                Quote & Intraday (High / Low)
+              </button>
+            </div>
+            <div class="text-xs text-slate-400">
+              Showing <span id="etfTableShownCount" class="font-semibold text-white">15</span> of <span id="etfTableTotalCount">15</span> ETFs
+            </div>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="w-full border-collapse text-left text-xs">
+            <thead id="etfsTableHead"></thead>
+            <tbody id="etfsTableBody" class="divide-y divide-slate-800/70">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3.4 Side-by-Side ETF Comparison -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold text-white">Side-by-Side ETF Comparison</h2>
+              <span id="etfCompareCountBadge" class="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-300">4 / 4 selected</span>
+            </div>
+            <p class="text-xs text-slate-400">Compare dividend yield, product fee, spread, currency, and historical returns</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="presetEtfDivBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Dividend ETFs
+            </button>
+            <button id="presetEtfCoveredBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              High-Yield Covered Call
+            </button>
+            <button id="presetEtfIndexBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Core Index ETFs
+            </button>
+          </div>
+        </div>
+
+        <div id="etfComparisonGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- 3.3 ETF Charts -->
+      <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+          <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 class="text-base font-bold text-white">ETF Ranking by Yield or Return (%)</h2>
+              <p class="text-xs text-slate-400">Switch between Dividend Yield, 1-Year, and 5-Year performance</p>
+            </div>
+            <div class="inline-flex rounded-xl border border-slate-800 bg-slate-950/80 p-1">
+              <button data-ebarmetric="divYield" class="etf-bar-metric-btn rounded-lg bg-cyan-500 px-2.5 py-1 text-xs font-semibold text-slate-950">Div. Yield</button>
+              <button data-ebarmetric="y1" class="etf-bar-metric-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-800">1Y</button>
+              <button data-ebarmetric="y5" class="etf-bar-metric-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-800">5Y</button>
+            </div>
+          </div>
+          <div class="relative h-[330px] w-full">
+            <canvas id="etfReturnBarChart"></canvas>
+          </div>
+        </div>
+
+        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-white">Product Fee (%) vs. Bid-Ask Spread (%)</h2>
+            <p class="text-xs text-slate-400">Lower-left = lowest total trading & holding cost • Bubble size = dividend yield</p>
+          </div>
+          <div class="relative h-[330px] w-full">
+            <canvas id="etfFeeSpreadChart"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3B: CURRENT PORTFOLIO (LIVE HOLDINGS x QUANTITY)                 -->
+    <!-- ===================================================================== -->
+    <div id="view-holdings" class="hidden space-y-6">
+      <!-- 3B.1 Current Portfolio KPI Cards -->
+      <section class="kpi-row grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="rounded-2xl border border-cyan-500/35 bg-slate-900/80 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Total Portfolio Value</span>
+            <span id="cpPositionsCountBadge" class="whitespace-nowrap rounded-lg bg-cyan-500/15 px-2 py-0.5 text-xs font-semibold text-cyan-300">8 Holdings</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="cpTotalValueSek" class="font-mono text-2xl font-bold text-white">0 <span class="cur">SEK</span></span>
+          </div>
+          <p id="cpAssetSplitSummary" class="mt-1.5 text-xs text-slate-400">Live valuation: Unit Price × Shares Owned</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Today's Change (1D)</span>
+            <span id="cpDayChangePctBadge" class="rounded-lg bg-slate-800 px-2 py-0.5 font-mono text-xs font-semibold text-slate-300">0.00%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="cpDayChangeSek" class="font-mono text-2xl font-bold text-white">0 <span class="cur">SEK</span></span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Reflects latest Data Sync quotes × shares</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Gain Since Purchase</span>
+            <span id="cpGainPctBadge" class="rounded-lg bg-slate-800 px-2 py-0.5 font-mono text-xs font-semibold text-slate-300">—</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="cpGainSek" class="font-mono text-2xl font-bold text-white">—</span>
+          </div>
+          <p id="cpGainNote" class="mt-1.5 text-xs text-slate-400"></p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Est. Annual Dividend</span>
+            <span id="cpMonthlyDivBadge" class="whitespace-nowrap rounded-lg bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-300">0 <span class="cur">SEK</span>/mo</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="cpAnnualDivSek" class="font-mono text-2xl font-bold text-emerald-400">0 <span class="cur">SEK</span>/yr</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Projected yearly cash payout from holdings</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Portfolio Yield & Fee</span>
+            <span id="cpAnnualFeeBadge" class="whitespace-nowrap rounded-lg bg-amber-500/15 px-2 py-0.5 font-mono text-xs font-semibold text-amber-300">0 <span class="cur">SEK</span>/yr fee</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="cpPortfolioYieldPct" class="font-mono text-2xl font-bold text-white">0.00%</span>
+            <span id="cpWeightedFeePct" class="font-mono text-xs text-slate-400">• 0.00% fee</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Value-weighted yield & ongoing fund/ETF fee</p>
+        </div>
+
+        <div data-avanza class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span class="text-xs font-medium text-slate-400">Borrowing Power (LTV)</span>
+            <span id="cpAvgLtvBadge" class="whitespace-nowrap rounded-lg bg-purple-500/15 px-2 py-0.5 font-mono text-xs font-semibold text-purple-300">0% avg</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="cpTotalCreditSek" class="font-mono text-2xl font-bold text-purple-300">0 <span class="cur">SEK</span></span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-400">Avanza collateral credit space unlocked</p>
+        </div>
+      </section>
+
+      <!-- 3B.3 Active Current Holdings Table -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 shadow-lg">
+        <div class="flex flex-col gap-2 border-b border-slate-800 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">My Current Holdings</h2>
+            <p class="text-xs text-slate-400">Enter your units and the average price you paid per unit, fees included<span data-avanza> (Avanza calls it GAV)</span>. For securities in another currency than <span class="cur">SEK</span>, use the switch to say which currency the price is in. If you buy more later, use Bought more and the average is worked out for you.</p>
+          </div>
+          <div class="text-xs text-slate-400">
+            Active positions: <span id="cpActiveTableCount" class="font-semibold text-white">8</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold text-slate-400">
+                <th class="sticky left-0 z-20 bg-slate-950 px-3 py-3.5">Holding</th>
+                <th class="px-3 py-3.5">Asset Class</th>
+                <th class="px-3 py-3.5 text-right">Shares / Units Owned</th>
+                <th class="px-3 py-3.5 text-right">Average Price Paid</th>
+                <th class="px-3 py-3.5 text-right">Current Price / NAV</th>
+                <th class="px-3 py-3.5 text-right">1D Change</th>
+                <th class="px-3 py-3.5 text-right">Position Value (Native)</th>
+                <th class="px-3 py-3.5 text-right">Current Value (<span class="cur">SEK</span>)</th>
+                <th class="px-3 py-3.5 text-right">Gain Since Purchase</th>
+                <th class="px-3 py-3.5 text-right">Weight (%)</th>
+                <th class="px-3 py-3.5 text-right">Est. Annual Div.</th>
+                <th data-avanza class="px-3 py-3.5 text-right">LTV Credit (<span class="cur">SEK</span>)</th>
+                <th class="px-3 py-3.5 text-center">Remove</th>
+              </tr>
+            </thead>
+            <tbody id="cpHoldingsTableBody" class="divide-y divide-slate-800/70">
+              <!-- Populated by JS -->
+            </tbody>
+            <tfoot id="cpHoldingsTableFoot" class="border-t-2 border-slate-700 bg-slate-950/85 font-mono text-xs font-bold text-white">
+              <!-- Populated by JS -->
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3B.2 Quick Add Holding, FX Rates & Sync Controls -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg sm:p-5">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+          <div class="lg:col-span-5">
+            <label for="cpAddSecuritySelect" class="mb-1.5 block text-xs font-medium text-slate-400">Add a Stock, Fund, or ETF to Current Portfolio</label>
+            <select id="cpAddSecuritySelect" class="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2.5 text-xs text-white focus:border-cyan-500 focus:outline-none">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+
+          <div class="lg:col-span-2">
+            <label for="cpAddQtyInput" class="mb-1.5 block text-xs font-medium text-slate-400">Shares / Units Owned</label>
+            <input id="cpAddQtyInput" type="number" min="0" step="any" value="10" class="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2.5 font-mono text-xs font-bold text-cyan-300 focus:border-cyan-500 focus:outline-none" />
+          </div>
+
+          <div class="lg:col-span-2">
+            <button id="cpAddHoldingBtn" class="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400">
+              + Add to Portfolio
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 lg:col-span-3 lg:justify-end">
+            <div class="flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-950 px-2.5 py-2 text-xs" title="Exchange rate used to convert USD stocks into total SEK portfolio value">
+              <span class="text-slate-400">USD/SEK:</span>
+              <input id="cpUsdSekInput" type="number" min="1" step="0.01" value="10.50" class="w-14 bg-transparent text-right font-mono font-semibold text-white focus:outline-none" />
+              <button id="cpUsdFxTag" type="button" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-700"></button>
+            </div>
+            <div class="flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-950 px-2.5 py-2 text-xs" title="Exchange rate used to convert EUR stocks & ETFs into total SEK portfolio value">
+              <span class="text-slate-400">EUR/SEK:</span>
+              <input id="cpEurSekInput" type="number" min="1" step="0.01" value="11.40" class="w-14 bg-transparent text-right font-mono font-semibold text-white focus:outline-none" />
+              <button id="cpEurFxTag" type="button" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-700"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3 text-xs">
+          <p class="text-slate-400">
+            Prices & NAVs sync automatically from <strong class="text-slate-200">Data Sync</strong> (<span data-avanza>Avanza Copy-Paste, </span>Google Sheets, or Python Auto-Updater).
+          </p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="cpTriggerSyncModalBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              ↻ Refresh Prices via Data Sync
+            </button>
+            <button id="cpSaveDigestBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300" title="Creates portfolio.json, which dashboard_insights.py reads. Save it in the dashboard folder.">Save holdings for digest</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Portfolio health check: concentration and fund fees (js/portfolio-health.js) -->
+      <div id="phPanel" class="mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+        <div>
+          <h3 id="phTitle" class="text-sm font-bold text-white">Portfolio health check</h3>
+          <p class="text-xs text-slate-400">Is too much in one company, one sector or one country, and what do your funds cost each year? Change the limits in <code>settings.js</code> (<code>healthLimits</code>). A check, not personal investment advice.</p>
+        </div>
+        <div id="phBody" class="mt-3 space-y-3"></div>
+      </div>
+
+      <!-- Current Portfolio Advisor Feedback -->
+      <div id="cpAdvisor" class="mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">Advisor feedback on your current portfolio</h3>
+            <p class="text-[11px] text-slate-400">Based on your actual holdings and market values, with stress tests. Not personal investment advice.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="cpAdvisorLabel" class="text-xs font-semibold text-slate-300"></span>
+            <span id="cpAdvisorScore" class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1 font-mono text-lg font-bold text-white">–</span>
+          </div>
+        </div>
+        <div id="cpAdvisorBody" class="mt-3 space-y-3"></div>
+      </div>
+
+      <!-- Buy next: this month's savings -->
+      <div id="bnPanel" class="mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">What to buy with this month's savings</h3>
+            <p class="text-xs text-slate-400">Winner Finder score plus how well each security fills the gaps the advisor found above. Not personal investment advice.</p>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-300" for="bnMonthly">Saving this month
+            <input id="bnMonthly" type="number" min="0" step="100" inputmode="numeric" onchange="bnSetMonthly(this.value)" class="w-28 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-right font-mono text-sm text-white" />
+            <span class="cur">SEK</span>
+          </label>
+        </div>
+        <div id="bnBody" class="mt-3"></div>
+      </div>
+
+      <!-- 3B.4 Visual Portfolio Breakdown Charts -->
+      <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-white">Current Portfolio Value by Holding (<span class="cur">SEK</span>)</h2>
+            <p class="text-xs text-slate-400">Live position size calculated from latest Data Sync price × shares owned</p>
+          </div>
+          <div class="relative h-[300px] w-full">
+            <canvas id="cpHoldingsBarChart"></canvas>
+          </div>
+        </div>
+
+        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-white">Allocation Breakdown by Asset Class (%)</h2>
+            <p class="text-xs text-slate-400">Distribution across Stocks, Mutual Funds, and ETFs in <span class="cur">SEK</span></p>
+          </div>
+          <div class="relative h-[300px] w-full">
+            <canvas id="cpAssetMixChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3B.4B Current Portfolio 12-Month Dividend Calendar -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold text-white">Projected 12-Month Dividend Calendar</h2>
+              <span id="cpDivCalPeakBadge" class="whitespace-nowrap rounded-lg bg-emerald-500/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300">Peak: —</span>
+            </div>
+            <p class="text-xs text-slate-400">Estimated monthly <span class="cur">SEK</span> cash payouts based on your owned shares and each holding's payout schedule (12x, 4x, 2x, or 1x/yr)</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-1.5 font-mono text-slate-300">
+              Monthly Avg: <strong id="cpDivCalAvgMonthly" class="text-emerald-400">0 <span class="cur">SEK</span></strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <div class="rounded-2xl border border-slate-800/80 bg-slate-950/60 p-4 xl:col-span-5">
+            <div class="relative h-[250px] w-full">
+              <canvas id="cpDividendCalendarChart"></canvas>
+            </div>
+          </div>
+          <div id="cpDividendCalendarGrid" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:col-span-7">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+        <p class="mt-3 text-xs text-slate-400">Before tax. Months come from each holding's payments over the past year (or its usual schedule); dates and amounts can change. Funds that reinvest their dividends are not included.</p>
+
+        <!-- Passive income: how it has grown and where it could go (js/dividend-growth.js) -->
+        <div id="dgPanel" class="mt-6 border-t border-slate-800 pt-5">
+          <h3 class="text-sm font-bold text-white">Your passive income</h3>
+          <p class="text-xs text-slate-400">The dividends your holdings pay in a year, how that has grown since you started saving your portfolio here, and where it could be if you keep saving. An estimate to plan with, not financial advice.</p>
+          <div id="dgKpis" class="kpi-row mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
+          <div class="mt-5 grid grid-cols-1 gap-6 xl:grid-cols-2">
+            <div class="min-w-0">
+              <h4 class="text-sm font-semibold text-slate-200">So far</h4>
+              <p class="text-xs text-slate-400">What your holdings at the end of each month would pay in a year, at today's dividends. It grows when you buy more and shrinks when you sell.</p>
+              <div id="dgHistory" class="mt-2"></div>
+            </div>
+            <div class="min-w-0">
+              <h4 class="text-sm font-semibold text-slate-200">Where it could go</h4>
+              <div class="mt-2 flex flex-wrap items-end gap-3 text-xs text-slate-300">
+                <label class="flex flex-col gap-1" for="dgMonthly">Saving per month (<span class="cur">SEK</span>)
+                  <input id="dgMonthly" type="number" min="0" step="100" inputmode="numeric" onchange="dgSet('monthly', this.value)" class="w-28 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-right font-mono text-sm text-white" /></label>
+                <label class="flex flex-col gap-1" for="dgYield">Dividend yield on new buys (%)
+                  <input id="dgYield" type="number" min="0" max="15" step="0.1" onchange="dgSet('yield', this.value)" class="w-24 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-right font-mono text-sm text-white" /></label>
+                <label class="flex flex-col gap-1" for="dgGrowth">Dividend raise per year (%)
+                  <input id="dgGrowth" type="number" min="-10" max="20" step="0.5" onchange="dgSet('growth', this.value)" class="w-24 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-right font-mono text-sm text-white" /></label>
+                <label class="flex items-center gap-2 pb-1.5"><input id="dgReinvest" type="checkbox" onchange="dgSet('reinvest', this.checked)" class="h-4 w-4 accent-emerald-500" /> Reinvest dividends</label>
+              </div>
+              <div id="dgProjection" class="mt-3"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3B.5 Quick Watchlist Picker to Check/Uncheck & Set Shares -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 shadow-lg">
+        <div class="flex flex-col gap-3 border-b border-slate-800 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">Quick Holdings Picker</h2>
+            <p class="text-xs text-slate-400">Check any Stock, Fund, or ETF you own and enter your share/unit count directly</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex flex-wrap rounded-xl border border-slate-800 bg-slate-950/80 p-1">
+              <button id="cpPickerAllBtn" data-cppicker="ALL" class="cp-picker-filter-btn rounded-lg bg-cyan-500 px-2.5 py-1 text-xs font-semibold text-slate-950 transition">All</button>
+              <button id="cpPickerStockBtn" data-cppicker="Stock" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Stocks</button>
+              <button id="cpPickerUsBtn" data-cppicker="US" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">US Stocks</button>
+              <button id="cpPickerFundBtn" data-cppicker="Fund" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Funds</button>
+              <button id="cpPickerEtfBtn" data-cppicker="ETF" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">ETFs</button>
+              <button id="cpPickerOwnedBtn" data-cppicker="OWNED_ONLY" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">In Portfolio</button>
+            </div>
+            <input
+              id="cpPickerSearchInput"
+              type="text"
+              placeholder="Filter securities..."
+              class="w-48 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="max-h-[420px] overflow-auto">
+          <table class="w-full border-collapse text-left text-xs">
+            <thead class="sticky top-0 z-10 border-b border-slate-800 bg-slate-950 text-[11px] font-semibold text-slate-400">
+              <tr>
+                <th class="px-3 py-3 text-center">Owned</th>
+                <th class="px-3 py-3">Security</th>
+                <th class="px-3 py-3">Type & Category</th>
+                <th class="px-3 py-3 text-right">Current Price / NAV</th>
+                <th class="px-3 py-3 text-right">Shares / Units</th>
+                <th class="px-3 py-3 text-right">Current Value (<span class="cur">SEK</span>)</th>
+              </tr>
+            </thead>
+            <tbody id="cpPickerTableBody" class="divide-y divide-slate-800/70">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 4: 60/40 PORTFOLIO BUILDER & OVERVIEW (82)                       -->
+    <!-- ===================================================================== -->
+    <div id="view-portfolio" class="hidden space-y-6">
+      <!-- 4.1 60/40 Simulator Top Panel -->
+      <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg lg:col-span-4">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-white">60/40 Allocation Calculator</h2>
+              <span class="whitespace-nowrap rounded-lg bg-cyan-500/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-300">Target: 60% Growth / 40% Dividend</span>
+            </div>
+            <p class="mt-1 text-xs text-slate-400">Set total portfolio capital and assign any percentage (%) or <span class="cur">SEK</span> amount per holding on the right</p>
+
+            <div class="mt-4">
+              <div class="mb-1.5 flex items-center justify-between gap-2 text-xs">
+                <span class="font-medium text-slate-300">Total Portfolio Size (<span class="cur">SEK</span>)</span>
+                <div class="flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-950 px-2.5 py-1">
+                  <input id="p6040CapitalInput" type="number" min="5000" step="5000" value="100000" class="w-24 bg-transparent text-right font-mono text-sm font-bold text-cyan-400 focus:outline-none" />
+                  <span class="text-slate-400"><span class="cur">SEK</span></span>
+                </div>
+              </div>
+              <input id="p6040CapitalSlider" type="range" min="25000" max="1000000" step="25000" value="100000" class="w-full py-2" />
+              <div class="mt-1 flex justify-between text-[11px] text-slate-500">
+                <span>25,000 <span class="cur">SEK</span></span>
+                <span>250,000 <span class="cur">SEK</span></span>
+                <span>500,000 <span class="cur">SEK</span></span>
+                <span>1,000,000 <span class="cur">SEK</span></span>
+              </div>
+            </div>
+
+            <!-- Live 60/40 Split Visual Bar -->
+            <div class="mt-4">
+              <div class="mb-1.5 flex items-center justify-between text-[11px]">
+                <span id="p6040ActualSplitLabel" class="font-semibold text-slate-300">Actual split: 60% Growth / 40% Dividend</span>
+                <span class="text-slate-500">Target: 60 / 40</span>
+              </div>
+              <div class="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div id="p6040GrowthBar" style="width: 60%" class="bg-cyan-400 transition-all duration-300"></div>
+                <div id="p6040DivBar" style="width: 40%" class="bg-emerald-400 transition-all duration-300"></div>
+              </div>
+            </div>
+
+            <div class="mt-4 grid grid-cols-2 gap-3">
+              <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold text-cyan-400">Growth Sleeve</span>
+                  <span id="p6040GrowthPctBadge" class="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold text-cyan-300">60%</span>
+                </div>
+                <div id="p6040GrowthAmount" class="mt-1 font-mono text-lg font-bold text-white">60,000 <span class="cur">SEK</span></div>
+                <div id="p6040GrowthMeta" class="mt-1 text-xs text-slate-400">Avg. fee: 0.20%</div>
+              </div>
+              <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold text-emerald-400">Dividend Sleeve</span>
+                  <span id="p6040DivPctBadge" class="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold text-emerald-300">40%</span>
+                </div>
+                <div id="p6040DivAmount" class="mt-1 font-mono text-lg font-bold text-white">40,000 <span class="cur">SEK</span></div>
+                <div id="p6040DivMeta" class="mt-1 text-xs text-slate-400">Avg. yield: 5.75%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Portfolio Presets -->
+          <div class="mt-4 border-t border-slate-800 pt-3.5">
+            <span class="mb-2 block text-[11px] font-medium text-slate-400">Ready-made allocation presets (loads holdings & weights):</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-ppreset="core6040" class="p6040-preset-btn rounded-xl border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                60/40 Core (10% Investor B, 10% Cibus)
+              </button>
+              <button data-ppreset="banks6040" class="p6040-preset-btn rounded-xl border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                60/40 Major Banks & Index
+              </button>
+              <button data-ppreset="monthlyDiv" class="p6040-preset-btn rounded-xl border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                Monthly & Quarterly Dividends
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg lg:col-span-8">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-base font-bold text-white">Individual Allocation per Holding</h2>
+                <span id="p6040AllocStatusBadge" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300">
+                  Allocated: 100% (100,000 <span class="cur">SEK</span>)
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="p6040Auto6040Btn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300" title="Distribute 60% across growth and 40% across dividend holdings">
+                  60/40 Auto
+                </button>
+                <button id="p6040EqualBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                  Equal Split
+                </button>
+                <button id="p6040NormalizeBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:border-emerald-500/50 hover:text-emerald-300" title="Scale current weights proportionally to 100%">
+                  Scale to 100%
+                </button>
+              </div>
+            </div>
+            <p class="mt-1 text-xs text-slate-400">Enter any <strong class="text-slate-200">%</strong> or <strong class="text-slate-200"><span class="cur">SEK</span> amount</strong> per security (e.g. 10% in Investor B, 10% in Cibus) • Check more items in the table below</p>
+
+            <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+                <span class="text-[11px] text-slate-400">Est. Annual Dividend</span>
+                <div id="p6040AnnualDiv" class="mt-1 font-mono text-base font-bold text-emerald-400">2,438 <span class="cur">SEK</span>/yr</div>
+                <span id="p6040MonthlyDiv" class="text-[11px] text-slate-500">~203 <span class="cur">SEK</span>/mo</span>
+              </div>
+              <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+                <span class="text-[11px] text-slate-400">Total Div. Yield</span>
+                <div id="p6040TotalYield" class="mt-1 font-mono text-base font-bold text-white">2.44%</div>
+                <span class="text-[11px] text-slate-500">across full portfolio</span>
+              </div>
+              <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+                <span class="text-[11px] text-slate-400">Weighted Fund Fee</span>
+                <div id="p6040WeightedFee" class="mt-1 font-mono text-base font-bold text-cyan-400">0.17%</div>
+                <span id="p6040AnnualFeeSek" class="text-[11px] text-slate-500">~167 <span class="cur">SEK</span>/yr in fees</span>
+              </div>
+              <div data-avanza class="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+                <span class="text-[11px] text-slate-400">Borrowing Power</span>
+                <div id="p6040CreditSpace" class="mt-1 font-mono text-base font-bold text-purple-300">79,500 <span class="cur">SEK</span></div>
+                <span id="p6040AvgLeverage" class="text-[11px] text-slate-500">Avg. 80% LTV</span>
+              </div>
+            </div>
+
+            <!-- Per-Holding Allocation Table -->
+            <div class="mt-4 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/70">
+              <table class="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-800 bg-slate-900/90 text-[10px] font-semibold text-slate-400">
+                    <th class="px-3 py-2.5">Holding</th>
+                    <th class="px-2 py-2.5">Sleeve</th>
+                    <th class="px-2 py-2.5 text-right">Weight (%)</th>
+                    <th class="px-2 py-2.5 text-right">Amount (<span class="cur">SEK</span>)</th>
+                    <th class="px-2 py-2.5 text-right">Div./yr</th>
+                    <th data-avanza class="px-2 py-2.5 text-right">LTV Credit</th>
+                    <th class="px-2 py-2.5 text-center">Remove</th>
+                  </tr>
+                </thead>
+                <tbody id="p6040AllocationTbody" class="divide-y divide-slate-800/70">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+          <!-- Portfolio Advisor Feedback -->
+          <div id="p6040Advisor" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-white">Advisor feedback on your model basket</h3>
+                <p class="text-[11px] text-slate-400">Rule-based checks that update as you change weights. Not personal investment advice.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="p6040AdvisorLabel" class="text-xs font-semibold text-slate-300"></span>
+                <span id="p6040AdvisorScore" class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1 font-mono text-lg font-bold text-white">–</span>
+              </div>
+            </div>
+            <div id="p6040AdvisorBody" class="mt-3 space-y-3"></div>
+          </div>
+
+      <!-- 4.2 Combined Asset Table -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 shadow-lg">
+        <div class="flex flex-col gap-3 border-b border-slate-800 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">All Securities</h2>
+            <p class="text-xs text-slate-400">Check securities to add or remove them from your 60/40 model basket above</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <input
+              id="p6040SearchInput"
+              type="text"
+              placeholder="Search across all securities..."
+              class="w-56 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+            />
+            <span class="text-xs text-slate-400">Showing <span id="p6040ShownCount" class="font-semibold text-white">82</span> / <span id="p6040TableTotalCount">82</span></span>
+          </div>
+        </div>
+
+          <!-- Quick Strategy Filter Buttons -->
+          <div class="border-b border-slate-800 px-5 py-3">
+                        <div class="flex flex-wrap gap-2">
+              <button data-pfilter="ALL" class="p6040-filter-btn rounded-xl bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition">
+                All Securities
+              </button>
+              <button data-pfilter="US_STOCKS" class="p6040-filter-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                US Stocks
+              </button>
+              <button data-pfilter="BANKS" class="p6040-filter-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                Banks
+              </button>
+              <button data-pfilter="DIVIDEND_ALL" class="p6040-filter-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                Dividend ≥3% (Stocks & ETFs)
+              </button>
+              <button data-avanza data-pfilter="HIGH_DIV_80" class="p6040-filter-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                High Yield with 80% LTV
+              </button>
+              <button data-pfilter="INVESTMENT" class="p6040-filter-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                Investment Companies
+              </button>
+              <button data-pfilter="REAL_ESTATE" class="p6040-filter-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                Real Estate
+              </button>
+              <button data-pfilter="CHEAP_INDEX" class="p6040-filter-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                Low-Cost Funds & ETFs ≤0.33%
+              </button>
+              <button data-pfilter="SMALL_CAP" class="p6040-filter-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                Small Cap Funds
+              </button>
+              <button data-pfilter="ETFS_ONLY" class="p6040-filter-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                ETFs Only
+              </button>
+              <button data-pfilter="MY_HOLDINGS" class="p6040-filter-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                My Current Holdings
+              </button>
+            </div>
+          </div>
+
+        <div class="table-scroll">
+          <table class="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold text-slate-400">
+                <th class="sticky left-0 z-20 bg-slate-950 px-3 py-3.5 text-center">In Basket</th>
+                <th class="sticky left-12 z-20 bg-slate-950 px-3 py-3.5">Name</th>
+                <th class="px-3 py-3.5">Asset Class</th>
+                <th class="px-3 py-3.5">60/40 Role</th>
+                <th class="px-3 py-3.5">Sector / Category</th>
+                <th class="px-3 py-3.5 text-right">Div. Yield / 5Y Return</th>
+                <th class="px-3 py-3.5 text-right">P/E / Total Fee</th>
+                <th class="px-3 py-3.5 text-right">ROE / Sharpe / Spread</th>
+                <th data-avanza class="px-3 py-3.5 text-right">LTV Credit</th>
+                <th data-avanza class="px-3 py-3.5 text-center">Rate Discount</th>
+              </tr>
+            </thead>
+            <tbody id="p6040TableBody" class="divide-y divide-slate-800/70">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4.3 60/40 Model Basket 12-Month Dividend Calendar -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold text-white">Model Portfolio 12-Month Dividend Calendar</h2>
+              <span id="p6040DivCalPeakBadge" class="whitespace-nowrap rounded-lg bg-emerald-500/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300">Peak: —</span>
+            </div>
+            <p class="text-xs text-slate-400">Projected monthly <span class="cur">SEK</span> payouts across your target 60/40 weights and capital</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-1.5 font-mono text-slate-300">
+              Monthly Avg: <strong id="p6040DivCalAvgMonthly" class="text-emerald-400">0 <span class="cur">SEK</span></strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <div class="rounded-2xl border border-slate-800/80 bg-slate-950/60 p-4 xl:col-span-5">
+            <div class="relative h-[250px] w-full">
+              <canvas id="p6040DividendCalendarChart"></canvas>
+            </div>
+          </div>
+          <div id="p6040DividendCalendarGrid" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:col-span-7">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 5: COMPARISON, HISTORY & DCF CALCULATOR                          -->
+    <!-- ===================================================================== -->
+    <!-- VIEW 8: WATCHLISTS & SIMULATOR -->
+    <div id="view-lab" class="hidden space-y-6">
+      <datalist id="labAssetNames"></datalist>
+
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Watchlists</h2>
+            <p class="mt-1 text-xs text-slate-400">Collect ideas in named lists. Each one remembers the price on the day you added it, so you can see how the idea has done since. Set a target price to get a price alert: when the price falls to or below it, a notice shows at the top of the dashboard after the next price update.</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="labExport()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Save backup file</button>
+            <label class="cursor-pointer rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 focus-within:border-cyan-500 hover:bg-slate-800">Restore<input id="labImportInput" type="file" accept=".json,application/json" class="sr-only" onchange="labImport(this)"></label>
+          </div>
+        </div>
+        <div id="labWlTabs" class="mt-4 flex flex-wrap items-center gap-2"></div>
+        <form class="mt-3 flex flex-wrap items-end gap-2" onsubmit="labWatchAddFromForm(); return false;">
+          <label class="min-w-[220px] flex-1 text-[11px] text-slate-400">Security
+            <input id="labWlPick" list="labAssetNames" autocomplete="off" placeholder="Type a name, e.g. Investor B" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+          <button type="submit" class="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-400">Add to list</button>
+        </form>
+        <div id="labWlTable" class="mt-4 overflow-x-auto"></div>
+      </section>
+
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <h2 class="text-lg font-bold text-white">Simulated portfolios</h2>
+        <p class="mt-1 text-xs text-slate-400">Practice portfolios that never touch your real holdings. Buys use today's price, in whole shares for stocks and ETFs, and the result is tracked from then on.</p>
+        <div id="labSimTabs" class="mt-4 flex flex-wrap items-center gap-2"></div>
+        <div id="labSimBody" class="mt-4 hidden">
+          <div id="labSimTiles"></div>
+          <form class="mt-4 flex flex-wrap items-end gap-2" onsubmit="labSimBuyFromForm(); return false;">
+            <label class="min-w-[220px] flex-1 text-[11px] text-slate-400">Security
+              <input id="labSimPick" list="labAssetNames" autocomplete="off" placeholder="Type a name" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+            <label class="w-36 text-[11px] text-slate-400">Amount (<span class="cur">SEK</span>)
+              <input id="labSimAmount" type="number" min="0" step="any" value="10000" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+            <button type="submit" class="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-400">Simulate buy</button>
+          </form>
+          <div id="labSimTable" class="mt-4 overflow-x-auto"></div>
+        </div>
+      </section>
+
+      <section id="labCompareSection" class="hidden rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <h2 class="text-lg font-bold text-white">Compared with your current portfolio</h2>
+        <div id="labCompareToggles" class="mt-3 flex flex-wrap items-center gap-3"></div>
+        <div id="labCompareTable" class="mt-4 overflow-x-auto"></div>
+        <div class="mt-6 grid gap-6 xl:grid-cols-2">
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold text-white">Past return if held at today's weights</h3>
+            <p class="text-[11px] text-slate-400">Dividends included for stocks and ETFs. Measured in each security's own currency.</p>
+            <div class="mt-2 h-72"><canvas id="labReturnChart" role="img" aria-label="Past returns by portfolio; the same numbers are in the table above"></canvas></div>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold text-white">Estimated dividends by month (<span class="cur">SEK</span>)</h3>
+            <p class="text-[11px] text-slate-400">Typical payout months and the latest yearly dividend. Actual dates and amounts will vary.</p>
+            <div class="mt-2 h-72"><canvas id="labDividendChart" role="img" aria-label="Estimated monthly dividends by portfolio; yearly totals are in the table above"></canvas></div>
+          </div>
+        </div>
+        <p id="labCompareNote" class="mt-3 text-[11px] text-slate-400"></p>
+      </section>
+
+      <section id="labDiffSection" class="hidden rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <h2 class="text-lg font-bold text-white">What would change</h2>
+        <p id="labDiffIntro" class="mt-1 text-xs text-slate-400"></p>
+        <div id="labDiffTable" class="mt-4 overflow-x-auto"></div>
+      </section>
+
+      <section id="labAdvisorSection" class="hidden rounded-2xl border border-slate-800 bg-slate-950/70 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Advisor feedback on this simulation</h2>
+            <p class="text-[11px] text-slate-400">The same rules and stress tests as your current portfolio. Not personal investment advice.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="labAdvisorLabel" class="text-xs font-semibold text-slate-300"></span>
+            <span id="labAdvisorScore" class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1 font-mono text-lg font-bold text-white">–</span>
+          </div>
+        </div>
+        <div id="labAdvisorBody" class="mt-3 space-y-3"></div>
+      </section>
+    </div>
+
+    <!-- VIEW: SAVINGS PLAN -->
+    <div id="view-savings" class="hidden space-y-6">
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Goal tracker</h2>
+            <p class="mt-1 text-xs text-slate-400">Set a goal, such as 1 000 000 by 2035, and see if your monthly saving gets you there. It uses the monthly saving, returns, fees, tax and inflation from the plan below. Saved in this browser.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="gtStartBtn" onclick="gtStartTracking()" class="rounded-lg border border-cyan-700 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-slate-800">Start tracking</button>
+            <button type="button" id="gtStopBtn" onclick="gtStopTracking()" class="hidden rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Stop tracking</button>
+            <button type="button" onclick="gtCopyToPlan()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Use this goal in the plan below</button>
+          </div>
+        </div>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label class="text-xs text-slate-400">Name (optional)
+            <input data-gt="name" type="text" maxlength="60" placeholder="First million" oninput="gtInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+          <label class="text-xs text-slate-400">Goal (<span class="cur">SEK</span>)
+            <input data-gt="amount" type="number" step="10000" min="0" oninput="gtInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+          <label class="text-xs text-slate-400">Reach it by the end of (year)
+            <input data-gt="year" type="number" step="1" oninput="gtInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+          <label class="text-xs text-slate-400">Saved so far
+            <select data-gt="source" onchange="gtInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none">
+              <option value="portfolio">My portfolio value (My Portfolio tab)</option>
+              <option value="manual">An amount I type</option>
+            </select></label>
+          <label id="gtCurrentWrap" class="hidden text-xs text-slate-400">Amount saved so far (<span class="cur">SEK</span>)
+            <input data-gt="current" type="number" step="1000" min="0" oninput="gtInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+        </div>
+        <label class="mt-3 flex items-center gap-2 text-sm text-slate-200"><input data-gt="real" type="checkbox" onchange="gtInput(this)" class="h-4 w-4 accent-cyan-500"> The goal is in today's money</label>
+        <p class="mt-1 text-xs text-slate-400">Unticked, the goal is the amount on your account in that year. Ticked, it is what that amount buys today: with inflation you need more kronor later for the same things.</p>
+        <div id="gtStatus" class="mt-4"></div>
+      </section>
+
+      <section class="kpi-row grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" id="gtCards"></section>
+
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <h2 class="text-base font-bold text-white">Ahead of or behind plan</h2>
+        <div id="gtTrack" class="mt-2"></div>
+        <p class="mt-3 text-xs text-slate-400">A smooth estimate, not a forecast or financial advice. Real returns vary a lot from year to year.</p>
+      </section>
+
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Savings plan</h2>
+            <p class="mt-1 text-xs text-slate-400">How a monthly saving could grow towards a goal, after fees, ISK tax and inflation. Saved in this browser.</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="spUsePortfolioValue()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Start from my portfolio value</button>
+            <button type="button" onclick="spReset()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Reset</button>
+          </div>
+        </div>
+        <h3 class="mt-4 text-sm font-bold text-white">Your plan</h3>
+        <div class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label class="text-xs text-slate-400">Starting amount (<span class="cur">SEK</span>)
+            <input data-sp="start" type="number" step="1000" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+          <label class="text-xs text-slate-400">Saved each month (<span class="cur">SEK</span>)
+            <input data-sp="monthly" type="number" step="100" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+          <label class="text-xs text-slate-400">Years
+            <input data-sp="years" type="number" step="1" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+          <label class="text-xs text-slate-400">Goal (<span class="cur">SEK</span>, today's money)
+            <input data-sp="goal" type="number" step="10000" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+        </div>
+        <div class="mt-3 flex flex-wrap items-end gap-3">
+          <label class="w-56 text-xs text-slate-400">Raise the monthly saving each year (%)
+            <input data-sp="raise" type="number" step="0.5" min="0" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+          <label class="flex items-center gap-2 pb-2 text-sm text-slate-200"><input data-sp="raiseInfl" type="checkbox" onchange="spInput(this)" class="h-4 w-4 accent-cyan-500"> Match inflation</label>
+        </div>
+        <p id="spRaiseNote" class="mt-2 text-xs text-slate-400"></p>
+        <h3 class="mt-5 text-sm font-bold text-white">Expected return</h3>
+        <div class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label class="text-xs text-slate-400 sm:col-span-2">Based on
+            <select id="spSource" onchange="spPickSource(this.value)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"></select></label>
+          <label class="text-xs text-slate-400">Middle case, % a year before fees
+            <input data-sp="ret" type="number" step="0.1" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+          <label class="text-xs text-slate-400">Good and bad case, ± points
+            <input data-sp="spread" type="number" step="0.5" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+        </div>
+        <p id="spSourceNote" class="mt-2 text-xs text-slate-400"></p>
+        <h3 class="mt-5 text-sm font-bold text-white">Costs, tax and inflation</h3>
+        <div class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label class="text-xs text-slate-400">Yearly fee (%)
+            <input data-sp="fee" type="number" step="0.05" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+          <label class="text-xs text-slate-400">Inflation (% a year)
+            <input data-sp="infl" type="number" step="0.1" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+        </div>
+        <div class="mt-3 flex flex-wrap items-end gap-3">
+          <label class="flex items-center gap-2 pb-2 text-sm text-slate-200"><input data-sp="isk" type="checkbox" onchange="spInput(this)" class="h-4 w-4 accent-cyan-500"> Saved on an ISK</label>
+          <div id="spTaxFields" class="grid flex-1 gap-3 sm:grid-cols-2 lg:max-w-xl">
+          <label class="text-xs text-slate-400">ISK tax (% of the capital base a year)
+            <input data-sp="taxRate" type="number" step="0.001" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+          <label class="text-xs text-slate-400">Tax-free amount (SEK)
+            <input data-sp="free" type="number" step="10000" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-slate-400">ISK 2027: 30% tax on a standard income of 3.88% (the government borrowing rate of 2.88% plus 1 point), which is 1.164% a year. The first 300 000 SEK is tax free per person, for all ISK and KF accounts together. The rate changes each year with the government borrowing rate.</p>
+      </section>
+
+      <section class="kpi-row grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" id="spCards"></section>
+
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <h2 class="text-base font-bold text-white">Year by year (<span class="cur">SEK</span>, today's money)</h2>
+        <p id="spAssumptions" class="mt-1 text-xs text-slate-400"></p>
+        <div id="spTable" class="table-scroll mt-3 max-h-96 overflow-auto"></div>
+      </section>
+
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <h2 class="text-base font-bold text-white">Growth chart</h2>
+        <p class="text-xs text-slate-400">Today's money. The same numbers are in the table above.</p>
+        <div class="mt-2 h-80"><canvas id="spChart" role="img" aria-label="Savings in the bad, middle and good case; the same numbers are in the table above"></canvas></div>
+      </section>
+
+      <!-- ISK, KF or depå: filled by js/account-compare.js -->
+      <section id="acRoot" class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5"></section>
+    </div>
+
+    <!-- VIEW 7: DATA HEALTH -->
+    <div id="view-health" class="hidden space-y-6">
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <h2 class="text-lg font-bold text-white">Data Health</h2>
+        <p class="mt-1 text-xs text-slate-400">Checks how fresh and complete the numbers behind every ranking are. Fix the red items first, because a wrong or missing input makes a score misleading.</p>
+        <div id="dhSummary" class="mt-4"></div>
+      </section>
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <div id="dhCoverage"></div>
+      </section>
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2"><div id="dhCount" class="text-xs text-slate-400"></div><div id="dhFilter" class="flex gap-2"></div></div>
+        <div id="dhTable" class="overflow-x-auto"></div>
+      </section>
+    </div>
+
+    <!-- VIEW 6: WINNER FINDER -->
+    <div id="view-winners" class="hidden space-y-6">
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <h2 class="text-lg font-bold text-white">Winner Finder</h2>
+        <p class="mt-1 text-xs text-slate-400">Rank every stock, fund and ETF in your dashboard against the criteria you care about. Each metric is scored against securities of the same type (0 to 100), then combined using your weights.</p>
+        <div id="wfControls" class="mt-4"></div>
+      </section>
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <div id="wfSummary" class="mb-3 text-xs text-slate-400"></div>
+        <div id="wfResults" class="overflow-x-auto"></div>
+      </section>
+    </div>
+
+    <div id="view-compare" class="hidden space-y-6">
+      <!-- 5.1 Quick Presets & Selectors -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">Side-by-Side Comparison</h2>
+            <p class="text-xs text-slate-400">Pick 2 to 4 stocks, funds or ETFs, or start from a ready-made set</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button data-cpreset="banks" class="compare-preset-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Major Banks
+            </button>
+            <button data-cpreset="highdivstocks" class="compare-preset-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Top Dividends
+            </button>
+            <button data-cpreset="realestate" class="compare-preset-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Real Estate (Cibus vs Diös)
+            </button>
+            <button data-cpreset="invest" class="compare-preset-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Investment Companies
+            </button>
+            <button data-cpreset="industry" class="compare-preset-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Industrial Giants
+            </button>
+            <button data-cpreset="globalfunds" class="compare-preset-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Global Index Duel
+            </button>
+            <button data-cpreset="smallcapfunds" class="compare-preset-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Small Cap Funds
+            </button>
+            <button data-cpreset="divetfs" class="compare-preset-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Dividend ETFs
+            </button>
+            <button data-cpreset="divmix" class="compare-preset-btn rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+              Dividend Mix (Stock vs ETF)
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Dropdown Selectors -->
+        <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label for="compareSlot0" class="mb-1.5 block text-xs font-medium text-cyan-400">Security 1</label>
+            <select id="compareSlot0" class="compare-slot-select w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2.5 text-xs text-white focus:border-cyan-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label for="compareSlot1" class="mb-1.5 block text-xs font-medium text-emerald-400">Security 2</label>
+            <select id="compareSlot1" class="compare-slot-select w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2.5 text-xs text-white focus:border-cyan-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label for="compareSlot2" class="mb-1.5 block text-xs font-medium text-purple-400">Security 3 (optional)</label>
+            <select id="compareSlot2" class="compare-slot-select w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2.5 text-xs text-white focus:border-cyan-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label for="compareSlot3" class="mb-1.5 block text-xs font-medium text-amber-400">Security 4 (optional)</label>
+            <select id="compareSlot3" class="compare-slot-select w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2.5 text-xs text-white focus:border-cyan-500 focus:outline-none"></select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5.2 Auto Summary Highlights + Side-by-Side Comparison Matrix -->
+      <section class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <!-- Matrix Table -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/75 shadow-lg xl:col-span-8">
+          <div class="flex flex-col gap-3 border-b border-slate-800 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-base font-bold text-white">Comparison Matrix</h3>
+                <span id="compareSummaryBadge" class="whitespace-nowrap rounded-lg bg-cyan-500/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-300">4 securities selected</span>
+              </div>
+              <p class="mt-0.5 text-xs text-slate-400">Set individual weight (%) per security inside the matrix • Green ★ highlights best metric per row</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-950 px-3 py-1.5 text-xs">
+                <span class="text-slate-400">Total capital:</span>
+                <input id="compareTotalCapitalInput" type="number" min="1000" step="5000" value="100000" class="w-24 bg-transparent font-mono font-semibold text-cyan-300 focus:outline-none" />
+                <span class="text-slate-400"><span class="cur">SEK</span></span>
+              </div>
+              <span id="compareTotalWeightBadge" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 font-mono text-xs font-semibold text-emerald-300">
+                Total: 100%
+              </span>
+              <button id="compareEqualWeightBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+                Equal Split
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left text-xs">
+              <thead id="quickCompareThead"></thead>
+              <tbody id="quickCompareTbody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Visual Chart & Key Takeaways -->
+        <div class="flex flex-col gap-6 xl:col-span-4">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+            <h3 class="text-sm font-bold text-white">Yield and return, % a year</h3>
+            <p class="mb-3 text-xs text-slate-400">Dividend yield, return over the last 12 months, and the 5-year return as a yearly average. Past returns do not predict future ones.</p>
+            <div class="relative h-[250px] w-full">
+              <canvas id="quickCompareChart"></canvas>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">Advisor Quick Takeaways</h3>
+                <p class="text-[11px] text-slate-400">Category champions, risk alerts & basket verdict</p>
+              </div>
+              <span class="whitespace-nowrap rounded-lg bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">Auto-Verdict</span>
+            </div>
+            <div id="quickCompareTakeaways" class="mt-3 space-y-2.5 text-xs text-slate-300">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5.2B Historical Performance Comparison Section -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold text-white">Historical Performance</h2>
+              <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">All securities</span>
+            </div>
+            <p class="text-xs text-slate-400">Compare price returns across 9 timeframes, annualized return (CAGR), and 5-year capital growth</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950 px-3 py-1.5 text-xs">
+              <span class="text-slate-400">Starting capital (5Y ago):</span>
+              <input id="histStartCapitalInput" type="number" min="1000" step="5000" value="100000" class="w-24 bg-transparent font-mono font-semibold text-emerald-300 focus:outline-none" />
+              <span class="text-slate-400"><span class="cur">SEK</span></span>
+            </div>
+            <div class="inline-flex rounded-xl border border-slate-800 bg-slate-950/80 p-1">
+              <button data-histchartmode="periods" class="hist-chart-mode-btn rounded-lg bg-cyan-500 px-3 py-1 text-xs font-semibold text-slate-950 transition">
+                Timeframes (%)
+              </button>
+              <button data-histchartmode="capital" class="hist-chart-mode-btn rounded-lg px-3 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                Capital Growth (<span class="cur">SEK</span>)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <div class="overflow-x-auto rounded-2xl border border-slate-800/80 bg-slate-950/60 xl:col-span-6">
+            <table class="w-full border-collapse text-left text-xs">
+              <thead id="histCompareThead"></thead>
+              <tbody id="histCompareTbody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+          <div class="flex flex-col justify-between rounded-2xl border border-slate-800/80 bg-slate-950/60 p-4 xl:col-span-6">
+            <div class="mb-3">
+              <h3 id="histChartTitle" class="text-sm font-bold text-white">Return Profile by Timeframe (1M → 5Y)</h3>
+              <p id="histChartSubtitle" class="text-xs text-slate-400">Shows cumulative percentage return through today for selected securities</p>
+            </div>
+            <div class="relative h-[280px] w-full">
+              <canvas id="historicalCompareChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5.2C Side-by-Side 12-Month Dividend Calendar (Comparison) -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold text-white">Side-by-Side 12-Month Dividend Calendar (Selected Securities)</h2>
+              <span id="compareDivCalPeakBadge" class="whitespace-nowrap rounded-lg bg-emerald-500/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300">Peak: —</span>
+            </div>
+            <p class="text-xs text-slate-400">Visualizes when each compared security pays out across the year based on your allocated capital & weights</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-1.5 font-mono text-slate-300">
+              Blended Monthly Avg: <strong id="compareDivCalAvgMonthly" class="text-emerald-400">0 <span class="cur">SEK</span></strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <div class="rounded-2xl border border-slate-800/80 bg-slate-950/60 p-4 xl:col-span-5">
+            <div class="relative h-[260px] w-full">
+              <canvas id="compareDividendCalendarChart"></canvas>
+            </div>
+          </div>
+          <div id="compareDividendCalendarGrid" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:col-span-7">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 5.3 Simple DCF Valuation Calculator -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">Quick Discounted Cash Flow (5-Year DCF Calculator)</h2>
+            <p class="text-xs text-slate-400">Calculate intrinsic fair value per share and target buy price with Margin of Safety</p>
+          </div>
+          <button id="dcfResetBtn" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300">
+            Load Guide Example
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <!-- Inputs -->
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:col-span-7">
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+              <label for="dcfFcf" class="block text-[11px] font-medium text-slate-400">Free Cash Flow (M<span class="cur">SEK</span>)</label>
+              <input id="dcfFcf" type="number" step="10" value="100" class="dcf-input mt-1 w-full bg-transparent font-mono text-sm font-bold text-white focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+              <label for="dcfGrowth" class="block text-[11px] font-medium text-slate-400">Growth Years 1–5 (%)</label>
+              <input id="dcfGrowth" type="number" step="0.5" value="8" class="dcf-input mt-1 w-full bg-transparent font-mono text-sm font-bold text-cyan-300 focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+              <label for="dcfDiscount" class="block text-[11px] font-medium text-slate-400">Discount Rate / WACC (%)</label>
+              <input id="dcfDiscount" type="number" step="0.5" value="10" class="dcf-input mt-1 w-full bg-transparent font-mono text-sm font-bold text-amber-300 focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+              <label for="dcfTerminal" class="block text-[11px] font-medium text-slate-400">Terminal Growth (%)</label>
+              <input id="dcfTerminal" type="number" step="0.5" value="2.5" class="dcf-input mt-1 w-full bg-transparent font-mono text-sm font-bold text-slate-200 focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+              <label for="dcfNetDebt" class="block text-[11px] font-medium text-slate-400">Net Debt (M<span class="cur">SEK</span>)</label>
+              <input id="dcfNetDebt" type="number" step="10" value="220" class="dcf-input mt-1 w-full bg-transparent font-mono text-sm font-bold text-slate-200 focus:outline-none" />
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+              <label for="dcfShares" class="block text-[11px] font-medium text-slate-400">Share Count (millions)</label>
+              <input id="dcfShares" type="number" step="1" value="10" class="dcf-input mt-1 w-full bg-transparent font-mono text-sm font-bold text-slate-200 focus:outline-none" />
+            </div>
+            <div class="col-span-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 sm:col-span-3">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium text-slate-400">Margin of Safety (MoS)</span>
+                <span id="dcfMosLabel" class="font-mono font-bold text-emerald-400">20%</span>
+              </div>
+              <input id="dcfMos" type="range" min="0" max="50" step="5" value="20" class="dcf-input mt-2 w-full" />
+            </div>
+          </div>
+
+          <!-- Results -->
+          <div class="flex flex-col justify-between rounded-2xl border border-cyan-500/25 bg-slate-950/80 p-4 lg:col-span-5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <span class="text-[11px] text-slate-400">PV of FCF Years 1–5</span>
+                <div id="dcfPv5" class="mt-0.5 font-mono text-sm font-semibold text-slate-200">473 M<span class="cur">SEK</span></div>
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-400">PV of Terminal Value</span>
+                <div id="dcfPvTv" class="mt-0.5 font-mono text-sm font-semibold text-slate-200">1,247 M<span class="cur">SEK</span></div>
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-400">Enterprise Value (EV)</span>
+                <div id="dcfEv" class="mt-0.5 font-mono text-sm font-semibold text-cyan-300">1,720 M<span class="cur">SEK</span></div>
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-400">Implied Equity Value</span>
+                <div id="dcfEqVal" class="mt-0.5 font-mono text-sm font-semibold text-white">1,500 M<span class="cur">SEK</span></div>
+              </div>
+            </div>
+
+            <p id="dcfWarning" role="status" class="mt-3 hidden rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-200"></p>
+            <div class="mt-4 grid grid-cols-2 gap-3 border-t border-slate-800 pt-3">
+              <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
+                <span class="text-[11px] font-medium text-slate-400">Intrinsic Fair Value / Share</span>
+                <div id="dcfFairPrice" class="mt-1 font-mono text-xl font-bold text-white">150.02 <span class="cur">SEK</span></div>
+              </div>
+              <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3">
+                <span class="text-[11px] font-medium text-emerald-300">Target Buy Price (w/ MoS)</span>
+                <div id="dcfBuyPrice" class="mt-1 font-mono text-xl font-bold text-emerald-400">120.02 <span class="cur">SEK</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- Plain scripts sharing one global scope (modules do not load from file://). app.js must be last. -->
+  <script src="settings.js"></script>
+  <script src="js/data-fallback.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/shared.js"></script>
+  <script src="js/winners.js"></script>
+  <script src="js/health.js"></script>
+  <script src="js/lab.js"></script>
+  <script src="js/refresh.js"></script>
+  <script src="js/stocks.js"></script>
+  <script src="js/funds.js"></script>
+  <script src="js/etfs.js"></script>
+  <script src="js/holdings.js"></script>
+  <script src="js/portfolio-builder.js"></script>
+  <script src="js/advisor.js"></script>
+  <script src="js/portfolio-health.js"></script>
+  <script src="js/buy-next.js"></script>
+  <script src="js/dividend-growth.js"></script>
+  <script src="js/compare.js"></script>
+  <script src="js/data-sync.js"></script>
+  <script src="js/update-guide.js"></script>
+  <script src="js/help.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/savings.js"></script>
+  <script src="js/goal-tracker.js"></script>
+  <script src="js/account-compare.js"></script>
+  <script src="js/setup-wizard.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/news.js"></script>
+  <script src="js/price-alerts.js"></script>
+  <script src="js/overview.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

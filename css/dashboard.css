@@ -1,0 +1,220 @@
+body {
+  background-color: #0b0f19;
+  color: #e2e8f0;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: #1e293b;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -5px;
+  height: 16px;
+  width: 16px;
+  border-radius: 9999px;
+  background: #06b6d4;
+  border: 2px solid #0f172a;
+  box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.35);
+}
+.help-q-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 5px;
+  border-radius: 9999px;
+  border: 1px solid rgba(100, 116, 139, 0.85);
+  background: rgba(30, 41, 59, 0.9);
+  color: #67e8f9;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: none;
+  letter-spacing: 0;
+  vertical-align: middle;
+  cursor: help;
+  user-select: none;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+.help-q-badge:hover,
+.help-q-badge:focus {
+  outline: none;
+  border-color: #22d3ee;
+  background: rgba(6, 182, 212, 0.22);
+  color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.25);
+}
+
+/* Small text: nothing below 12px, whatever size the markup asks for */
+body .text-\[10px\],
+body .text-\[11px\] {
+  font-size: 12px;
+  line-height: 1.45;
+}
+body .text-slate-600 {
+  color: #7d8ca3;
+}
+
+/* Numbers use the page font with equal-width digits; only real code is monospace */
+.font-mono,
+td,
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+code,
+pre,
+pre.font-mono,
+textarea.font-mono {
+  font-family: Consolas, ui-monospace, monospace;
+}
+
+/* Main tabs */
+.main-tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.main-tabs::-webkit-scrollbar {
+  display: none;
+}
+.main-tab-btn {
+  flex-shrink: 0;
+  padding: 8px 12px 10px;
+  border-bottom: 2px solid transparent;
+  color: #cbd5e1;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.main-tab-btn:hover {
+  color: #ffffff;
+  border-bottom-color: #475569;
+}
+.main-tab-btn[aria-current] {
+  color: #67e8f9;
+  border-bottom-color: #22d3ee;
+  font-weight: 600;
+}
+.tab-count {
+  margin-left: 2px;
+  color: #8b9ab0;
+  font-size: 12px;
+  font-weight: 500;
+}
+.tag-us {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #1e293b;
+  color: #a6b3c7;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Long tables scroll inside their card, so the column names stay in view */
+.table-scroll {
+  max-height: 72vh;
+  overflow: auto;
+  border-radius: 0 0 1rem 1rem;
+}
+.table-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #0b1120;
+  box-shadow: inset 0 -1px 0 #1e293b;
+}
+.table-scroll thead th.left-0,
+.table-scroll thead th.left-12 {
+  z-index: 25;
+}
+
+.table-scroll th,
+.table-scroll td {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+#view-funds .table-scroll th,
+#view-funds .table-scroll td {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+#p6040AllocationTbody td:first-child {
+  white-space: normal;
+}
+
+/* Summary cards: label, value, explanation, then the extra fact at the bottom, so values line up */
+.kpi-row > div {
+  display: flex;
+  flex-direction: column;
+}
+.kpi-row > div > div:first-child {
+  display: contents;
+}
+.kpi-row > div > div:first-child > span:last-child:not(:first-child) {
+  order: 9;
+  align-self: flex-start;
+  margin-top: auto;
+}
+.kpi-row > div > p {
+  margin-bottom: 10px;
+}
+
+/* Keyboard focus is always visible */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+.main-tab-btn:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Avanza-only parts (loan-to-value, Avanza import). Hidden when settings.js names another broker. */
+.no-avanza [data-avanza] { display: none !important; }
+
+/* Note shown instead of an empty chart (setChartEmpty in shared.js) */
+.chart-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border: 1px dashed #334155;
+  border-radius: 12px;
+  color: #a6b3c7;
+  font-size: 13px;
+  text-align: center;
+}

@@ -1,0 +1,179 @@
+# Stock, fund & ETF dashboard
+
+A personal investment dashboard that runs from a folder on your computer. You open
+`dashboard.html` by double-clicking it. There is no server, no account and no build step, and
+your holdings never leave your browser.
+
+It helps you look at stocks, mutual funds and ETFs side by side, keep track of what you own,
+and try out savings plans before you put money in.
+
+> This is a tool for your own research, not financial advice. Prices come from Yahoo Finance
+> and can be late or wrong. Check important numbers with your bank or broker.
+
+## What it does
+
+| Tab | What you can do there |
+| --- | --- |
+| Overview | Search everything, see your portfolio at a glance, alerts, today's movers, coming dividends, news about your holdings and keywords |
+| My Portfolio | Enter what you own and what you paid; see value, gain, dividends, fees, a dividend calendar with your passive income (how your yearly dividends have grown and where they could be if you keep saving) and a health check (too much in one company, sector or country, and fund fees per year) |
+| Stocks, Funds, ETFs | Sortable tables with yield, valuation, fees, returns and risk |
+| Compare | Put up to four securities side by side, with past growth and a simple fair-value (DCF) calculator |
+| Savings Plan | Set a goal such as "1 million by 2035" and see if you are on track, ahead or behind; plan a monthly saving towards it (optionally rising each year with inflation or your salary), with bad, middle and good returns, fees, inflation and ISK tax; plus an "ISK, KF or depå?" calculator that shows which Swedish account type leaves the most after tax for your amounts |
+| 60/40 Builder | Build a growth and dividend mix and see its yield, fees and payouts |
+| Winner Finder | Strengths and weaknesses of each security in plain words |
+| Watchlists & Simulator | Save watchlists with target prices (price alerts), run a paper portfolio and test it against market drops |
+| Data Health | Which securities have old or missing data |
+
+## Quick start
+
+1. Download or clone this folder.
+2. Double-click `dashboard.html`. It works straight away with the prices saved in the folder.
+3. The first time, a short **setup wizard** asks where you live, which currency to show totals in,
+   your broker and account type (ISK, KF or depå), what you own and how much you save each month.
+   Everything is saved in your browser, so you do not have to edit any file. You can open it again
+   with **Setup** at the top. (Prefer files? Skip it and edit `settings.js` instead, see below.)
+4. To get fresh prices, install Python and run the updater. [SETUP.md](SETUP.md) walks through it.
+
+## Demo mode
+
+Open `dashboard.html?demo` to try the dashboard with a made-up portfolio, watchlist and history.
+A yellow bar at the top says it is a demo, and **Reset demo** starts it over. On a GitHub Pages
+site (`*.github.io`) demo mode turns on by itself, so visitors can try it before setting it up.
+
+Demo mode saves under its own keys in the browser, so it never reads or changes your real
+holdings. `dashboard.html?demo=0` turns it off. To publish your own demo on GitHub Pages, see
+step 9 in [SETUP.md](SETUP.md).
+
+## Settings
+
+Everything that is specific to one country or broker is in `settings.js`. The setup wizard
+(**Setup** at the top of the dashboard) covers the most important ones (`homeCurrency`, `currencyShort`,
+`broker`, `iskTax`, and whether `accountTax` is shown) and saves your answers in the browser, where they
+win over the file. The Python updater and digest only read the file.
+
+```js
+var DASHBOARD_SETTINGS = {
+  "homeCurrency": "SEK",   // "SEK", "USD" or "EUR": the currency totals are shown in
+  "currencyShort": "kr",   // short form on chart axes, for example "$" or "€"
+  "broker": "Avanza",      // "Avanza" or ""
+  "iskTax": true,          // Savings Plan starts with Swedish ISK tax on (true) or off (false)
+  "accountTax": { "year": 2027, "standardRate": 1.164, "taxFree": 300000, "gainsTax": 30, "fundStandardIncome": 0.4 },
+  "newsKeywords": ["utdelning", "rapport", "riksbanken"],  // words the News panel flags
+  "newsYahoo": true        // also fetch Yahoo Finance headlines per stock
+};
+```
+
+- **homeCurrency** sets the currency for portfolio totals, dividends, fees, the simulator and the
+  digest. Each security's own price stays in its trading currency. Choose it once when you start:
+  prices and exchange rates you have entered under "average price paid" and the saved daily history are stored as plain
+  numbers and are not converted if you change it later.
+- **broker** set to `"Avanza"` shows the Avanza copy-paste import and Avanza's loan-to-value
+  (belåningsvärde) columns and cards. With `""` those parts are hidden, because the loan values
+  are Avanza's own rules.
+- **iskTax** switches Swedish ISK tax on in the Savings Plan tab when it first opens. Set it to
+  `false` if you do not save on a Swedish ISK; it can still be switched on or off in the tab.
+- **accountTax** holds the Swedish tax rules for the "ISK, KF or depå?" calculator on the Savings
+  Plan tab: `standardRate` is the ISK and KF tax in percent of the capital base a year (30% of the
+  government borrowing rate on 30 November plus 1 point, so it changes every year), `taxFree` the
+  tax-free amount in SEK, `gainsTax` the depå tax on gains and dividends, and `fundStandardIncome` the
+  yearly standard income on funds in a depå. Update them each December. Use `false` to hide the calculator.
+- **setupWizard** `true` opens the setup wizard by itself the first time the dashboard is opened in
+  a browser with no holdings saved. `false` never opens it by itself (the **Setup** button still works).
+- **newsKeywords** are the words the News panel on the Overview flags (the starting list: you can
+  also add and remove words with **Edit keywords** in the panel, which saves your own list in the browser). Case does not matter and
+  only whole words match, so `"AI"` does not match "maj". A trailing `s` is allowed ("Riksbankens").
+  End a word with `*` to match every word that starts with it: `"ränt*"` finds "räntan" and "räntebesked".
+- **newsYahoo** `false` skips the Yahoo Finance headlines.
+- **newsSourcesOff** lists news sources to skip, for example `["Cision", "SCB"]`.
+- **newsSummary**, **newsSummaryModel**, **newsSummaryCompanies**, **newsSummaryLanguage** and
+  **newsSummaryEveryHours** control the AI news summary (see below).
+
+## News
+
+The updater also saves the latest headlines in `news.js`, from Placera and Affärsvärlden
+(Swedish market news), Cision (company press releases), Riksbanken, the Federal Reserve, the ECB,
+Finansinspektionen, SCB and Yahoo Finance. `news.js`, which is not shared in Git. The News panel on the Overview marks headlines
+that name a stock you own, a stock on a watchlist, or one of your keywords, and "Needs attention"
+says when a new headline mentions your holdings. News from the central banks, Finansinspektionen
+and SCB always shows under "For you", and a source menu shows one kind of source at a time. Skip a
+source with `newsSourcesOff` in `settings.js`. MFN is not included because its robots.txt asks
+automatic readers to stay away from its feeds. Only headlines and links are saved; the articles
+open on the source site. Companies are found by name, so a headline about "Volvo Cars" is also
+shown for Volvo A and B. Next to it, a card links to Capitol Trades, which lists US politicians' stock trades
+(their site blocks automatic downloads, so the dashboard only links to it). Run `py news_updater.py` to fetch news without updating prices, or add
+`--no-news` to the updater to skip it.
+
+### AI news summary
+
+Above the News panel, **News summary** sums up the companies with the most headlines in the last
+three days (your holdings and watchlists first, plus one card for interest rates and the
+economy): a few sentences, whether the news reads as good, bad or mixed, and a few things worth
+checking. `news_summary.py` (run after the news) sends only the headlines and the short teasers
+the sites publish to Claude Haiku 5.5 with your own Anthropic API key, and saves the result in
+`news_summary.js`, which is not shared in Git. It costs about one US cent per run and runs at most
+every 12 hours. Without a key it is skipped and the section explains how to add one; see step 8 in
+`SETUP.md`. The key lives in `anthropic_key.txt` (git-ignored) or the `ANTHROPIC_API_KEY`
+environment variable, never in the dashboard. The summary is written by an AI from headlines
+only: it can be wrong, and it is not financial advice.
+
+## Price alerts
+
+Give a security on a watchlist a target price (Watchlists & Simulator tab, "Target price" column).
+When a price update shows the price at or below that target, a green notice appears at the top of
+the dashboard on every tab, and the Watchlists tab button shows how many targets are met. Press
+"Got it" to hide the notice; the alert still shows in "Needs attention" on the Overview while the
+price stays low. When the price rises above the target again, the alert is armed for the next drop.
+A target that is already met when you type it shows in the table, not as a new notice. Prices are
+checked when you open the dashboard and after each Refresh, so a drop found by the weekday evening
+update shows the next time you open it. Alerts are saved in your browser and in the full backup file.
+
+## Your own securities
+
+The dashboard ships with a starter list of about 85 Nordic and European stocks, Swedish mutual
+funds and ETFs, plus the 50 largest companies in the US, in Sweden (Nasdaq Stockholm) and on
+other big European exchanges, which are added automatically.
+
+- To add a stock or ETF, add one line to `STOCK_TICKERS` or `ETF_TICKERS` near the top of
+  `permanent_dashboard_auto_updater.py` and run the updater. The dashboard's Data Sync window
+  (Updating Guide) can write the line for you.
+- Mutual funds without a Yahoo code go in `manual_overrides.json`.
+- Every security keeps a permanent id. Saved holdings and watchlists point to those ids, so do not
+  renumber or delete rows in the data files. A security you remove from the ticker lists stays in
+  the dashboard with its last known price.
+
+## Your data stays private
+
+- Holdings, watchlists and settings you change in the dashboard are saved in your browser
+  (localStorage). Use **Save full backup** at the bottom of the Overview to keep them in a file, and
+  **Restore full backup** to load them in another browser or computer.
+- `portfolio.json` (holdings for the text digest), `refresh_helper_config.js` (the Refresh
+  button's private key) and `anthropic_key.txt` (your Anthropic API key) are listed in
+  `.gitignore`, so they are never shared. See
+  `portfolio.example.json` for the format.
+- A new copy starts with an empty portfolio. The setup wizard's answers are saved in the browser too
+  and are part of the full backup.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `dashboard.html` | The dashboard. Open this one. |
+| `settings.js` | Currency, broker and news keyword settings |
+| `js/`, `css/` | The dashboard's code, one file per tab |
+| `permanent_dashboard_auto_updater.py` | Fetches prices and key figures from Yahoo Finance |
+| `news_updater.py` | Fetches news headlines into `news.js` (run by the updater) |
+| `news_summary.py` | Writes the AI news summary into `news_summary.js` (run after the news; needs your own API key) |
+| `refresh_helper.py`, `Start dashboard.bat` | Make the Refresh button in the dashboard work (Windows) |
+| `dashboard_insights.py` | Writes a short text digest of your portfolio to `insights/` |
+| `manual_overrides.json` | Values you enter by hand, mainly for funds |
+| `us_stocks.json`, `se_stocks.json`, `eu_stocks.json` | The automatically added US, Swedish and European companies and their ids |
+| `portfolio.example.json` | Example of the file the digest reads |
+| `js/data-fallback.js` | The saved prices the dashboard uses until you run the updater |
+| `js/demo.js` | Demo mode: the made-up sample portfolio |
+| `make_demo_site.py` | Copies the dashboard into a public repository for a GitHub Pages demo |
+
+## Requirements
+
+- A modern browser (Chrome, Edge or Firefox). The page loads Tailwind CSS, Chart.js and a font
+  from the internet, so it needs a connection to look right.
+- For fresh prices: Python 3.10 or newer and the `yfinance` package.
