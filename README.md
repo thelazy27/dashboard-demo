@@ -16,17 +16,21 @@ It also works on a phone: the header buttons fold away behind **Menu**, a **Tab*
 
 New to the dashboard? Press **Tour** in the header for a one-minute walk through the main parts.
 
+There are six tabs. Longer tabs are split into a few sections, and a section with several parts
+shows one part at a time: pick it with the small buttons at the top of the section (for example
+Health check, Currency, Fund overlap and Advisor in My Portfolio's Check-up). **Backup** and
+**Data Health** are buttons in the header.
+
 | Tab | What you can do there |
 | --- | --- |
-| Overview | Search everything, see your portfolio at a glance, your real return with your own deposits taken out (per year too) compared with an index fund or ETF you pick, alerts, today's movers, coming dividends, news about your holdings and keywords |
-| My Portfolio | Enter what you own and what you paid; put each holding in an account (ISK, KF, depå or your own) and see value, gain and a rough yearly tax per account; log every buy, sale and dividend in the trade history (with the gain on each sale, per year, using the average cost method); get the sales of a year ready for the Swedish K4 tax form (for a regular account); see value, gain, dividends, fees, a dividend calendar with your passive income (how your yearly dividends have grown and where they could be if you keep saving) and a health check (too much in one company, sector or country, and fund fees per year), a currency exposure check (how much of your money really moves with the dollar, euro and other currencies), a fund overlap check (do your funds own the same companies?) and a rebalancing helper (set a target share for each holding and see what to buy with new money to get back to it) |
-| Stocks, Funds, ETFs | Sortable tables with yield, valuation, fees, returns and risk; the ETFs tab can also filter by market (Global, USA, Europe, Sweden, Japan, emerging markets and more) |
+| Overview | Search everything and see your portfolio at a glance. **Your portfolio over time**: its value each day, and your real return with your own deposits taken out (per year too) compared with an index fund or ETF you pick. Alerts, today's movers, coming dividends, watchlist targets, and **News** (headlines about your holdings and keywords, an optional AI summary, and US politicians' trades) |
+| My Portfolio | Enter what you own and what you paid, and see value, gain, dividends and fees, with two charts and a quick picker. Then four sections: **Accounts & tax** (put each holding in an account such as ISK, KF or depå and see value, gain and a rough yearly tax per account; log every buy, sale and dividend with the gain on each sale by the average cost method; get the sales of a year ready for the Swedish K4 tax form for a regular account), **Check-up** (too much in one company, sector or country and fund fees per year; how much of your money really moves with the dollar, euro and other currencies; do your funds own the same companies; advisor feedback with stress tests), **New money** (what to buy with this month's savings, and a rebalancing helper that splits new money toward a target share per holding) and **Dividends** (a 12-month calendar, and your passive income: how your yearly dividends have grown and where they could be if you keep saving) |
+| Find investments | **Stocks**, **Funds** and **ETFs**: sortable tables with yield, valuation, fees, returns and risk (ETFs can also be filtered by market), with a side-by-side box and two charts each. **Winner Finder** ranks every security by what you care about and explains strengths and weaknesses in plain words |
 | Compare | Put up to four securities side by side, with past growth and a simple fair-value (DCF) calculator |
-| Savings Plan | Set a goal such as "1 million by 2035" and see if you are on track, ahead or behind; read a monthly report (what you put in, what the market did, your dividends and goal progress, with a "Copy as text" button); check your emergency fund (how many months of costs your cash buffer covers, and how long until it is full); plan a monthly saving towards it (optionally rising each year with inflation or your salary), with bad, middle and good returns, fees, inflation and ISK tax; plus an "ISK, KF or depå?" calculator that shows which Swedish account type leaves the most after tax for your amounts |
-| 60/40 Builder | Build a growth and dividend mix and see its yield, fees and payouts |
-| Winner Finder | Strengths and weaknesses of each security in plain words |
-| Watchlists & Simulator | Save watchlists with target prices (price alerts), run a paper portfolio and test it against market drops |
-| Data Health | Which securities have old or missing data |
+| Savings Plan | **Goal tracker**: set a goal such as "1 million by 2035" and see if you are on track, ahead or behind. **Monthly report**: what you put in, what the market did, your dividends and goal progress, with a "Copy as text" button. **Emergency fund**: how many months of costs your cash buffer covers, and how long until it is full. **Savings plan**: a monthly saving (optionally rising each year with inflation or your salary) with bad, middle and good returns, fees, inflation and ISK tax, shown year by year and as a chart. **ISK, KF or depå?**: which Swedish account type leaves the most after tax for your amounts |
+| Plan & simulate | **Watchlists & Simulator**: save watchlists with target prices (price alerts), run a paper portfolio and test it against market drops. **60/40 Builder**: build a growth and dividend mix and see its yield, fees and payouts |
+
+**Data Health** (header button) shows which securities have old or missing data.
 
 ## Quick start
 
@@ -129,9 +133,9 @@ only: it can be wrong, and it is not financial advice.
 
 ## Price alerts
 
-Give a security on a watchlist a target price (Watchlists & Simulator tab, "Target price" column).
+Give a security on a watchlist a target price (Plan & simulate tab, Watchlists & Simulator, "Target price" column).
 When a price update shows the price at or below that target, a green notice appears at the top of
-the dashboard on every tab, and the Watchlists tab button shows how many targets are met. Press
+the dashboard on every tab, and the Plan & simulate tab button shows how many targets are met. Press
 "Got it" to hide the notice; the alert still shows in "Needs attention" on the Overview while the
 price stays low. When the price rises above the target again, the alert is armed for the next drop.
 A target that is already met when you type it shows in the table, not as a new notice. Prices are
@@ -157,7 +161,7 @@ and cash-like ETFs; most are UCITS ETFs on Xetra, which Swedish and other Europe
 ## Your data stays private
 
 - Holdings, watchlists and settings you change in the dashboard are saved in your browser
-  (localStorage). Use **Save full backup** at the bottom of the Overview to keep them in a file, and
+  (localStorage). Use **Backup** in the header, then **Save full backup**, to keep them in a file, and
   **Restore full backup** to load them in another browser or computer.
 - `portfolio.json` (holdings for the text digest), `refresh_helper_config.js` (the Refresh
   button's private key) and `anthropic_key.txt` (your Anthropic API key) are listed in

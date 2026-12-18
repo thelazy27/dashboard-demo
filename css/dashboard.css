@@ -273,3 +273,15 @@ textarea:focus-visible {
     display: none !important;
   }
 }
+
+/* Sub-tabs: one panel of a group at a time (js/subtabs.js) */
+.subtabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid #1e293b; border-radius: 12px; background: rgba(2, 6, 23, 0.8); }
+.subtabs [role="tab"] { border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; color: #cbd5e1; }
+.subtabs [role="tab"]:hover { background: #1e293b; color: #fff; }
+.subtabs [role="tab"][aria-selected="true"], .subtabs [aria-current="true"] { background: #06b6d4; color: #020617; }
+.subtabs [data-find] { border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; color: #cbd5e1; }
+.subtabs [data-find]:hover { background: #1e293b; color: #fff; }
+.subtabs [aria-current="true"]:hover { background: #06b6d4; color: #020617; }
+.subtabs [aria-current="true"] .tab-count { color: #0f172a; }
+.subtabs [role="tab"][hidden] { display: none; }
+.subtab-off { display: none !important; }

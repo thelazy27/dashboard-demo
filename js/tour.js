@@ -12,8 +12,8 @@
       { el: "#navTabHoldingsBtn", tab: "holdings", title: "My Portfolio", text: "Enter what you own and what you paid. Then you see the value, gains, dividends and fees, a health check, a fund overlap check, a buy list for this month and a rebalancing helper." },
       { el: "#refreshNowBtn", title: "Refresh prices", text: "Fetches the latest prices. The dashboard saves your portfolio's value each day it gets fresh prices, which builds your history and monthly reports." },
       { el: '[data-tab="savings"]', tab: "savings", title: "Savings Plan", text: "Set a goal, see if your monthly saving gets you there, read your monthly report and check that your emergency fund is big enough." },
-      { el: '[data-tab="winners"]', title: "Winner Finder", text: "Ranks every security by what you care about, such as low fees, dividends or growth. The buy list on My Portfolio starts from it." },
-      { el: "#bkSection", tab: "overview", title: "Back up everything", text: "Your holdings and settings are only saved in this browser. Save a backup file now and then, so nothing is lost if the browser is cleared." },
+      { el: '#findBar [data-find="winners"]', tab: "winners", title: "Find investments", text: "Stocks, funds and ETFs each have a list with filters here. Winner Finder ranks every security by what you care about, such as low fees, dividends or growth. The buy list on My Portfolio starts from it." },
+      { el: "#openBackupBtn", title: "Back up everything", text: "Your holdings and settings are only saved in this browser. Press Backup to save a file now and then, so nothing is lost if the browser is cleared." },
       { el: "#languageBtn", title: "Svenska / English", text: "Switch the dashboard between English and Swedish." },
       { title: "You're ready", text: "Look for the small (?) signs: hover over one or tap it to get a plain explanation. The dashboard is a tool to help you think, not financial advice. You can take this tour again with the Tour button at the top." }
     ];

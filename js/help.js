@@ -82,20 +82,20 @@
       matchAndBadge("#view-stocks span", "Avg. P/E", "Average Price-to-Earnings Ratio", "Average P/E multiple among profitable companies (share price divided by earnings per share).");
       matchAndBadge("#view-stocks span", "Avg. ROE", "Average Return on Equity", "Net income divided by shareholders' equity — measures how efficiently management generates profits.");
       matchAndBadge("#view-stocks span", "80% Loan-to-Value", "Avanza Collateral LTV", "Stocks approved by Avanza for 80% collateral lending value and discounted margin interest rates.");
-      matchAndBadge("#view-stocks h2", "Top 12 Dividend Yield", "Top Dividend Payers", "Ranks highest-yielding stocks color-coded by payout frequency (12x, 4x, 2x, or 1x per year).");
-      matchAndBadge("#view-stocks h2", "Valuation (P/E) vs. Profitability", "P/E vs. ROE Bubble Matrix", "Upper-left quadrant combines low valuation (low P/E) with high profitability (high ROE).");
-      matchAndBadge("#view-stocks h2", "Side-by-Side Stock Comparison", "Stock Comparison & Cash Flow Simulator", "Simulates annual and per-payout cash dividends for up to 4 selected stocks.");
+      matchAndBadge("#view-stocks h2, #view-stocks h4", "Top 12 Dividend Yield", "Top Dividend Payers", "Ranks highest-yielding stocks color-coded by payout frequency (12x, 4x, 2x, or 1x per year).");
+      matchAndBadge("#view-stocks h2, #view-stocks h4", "Valuation (P/E) vs. Profitability", "P/E vs. ROE Bubble Matrix", "Upper-left quadrant combines low valuation (low P/E) with high profitability (high ROE).");
+      matchAndBadge("#view-stocks h2, #view-stocks h4", "Side-by-Side Stock Comparison", "Stock Comparison & Cash Flow Simulator", "Simulates annual and per-payout cash dividends for up to 4 selected stocks.");
 
       // View 2: Funds
       matchAndBadge("#view-funds span", "Tracked Funds", "Tracked Mutual Funds", "Broad index, active, Swedish, global, emerging market, and small-cap mutual funds.");
       matchAndBadge("#view-funds span", "Avg. Total Fee", "Total Ongoing Fund Fee", "Annual management + transaction fee (Total avgift) deducted automatically from fund NAV.");
       matchAndBadge("#view-funds span", "Avg. Sharpe Ratio", "Sharpe Ratio", "Risk-adjusted return above the risk-free rate. Above 1.0 is generally considered strong.");
-      matchAndBadge("#view-funds h2", "Total Fee (%) vs. 5-Year Return", "Fee Drag vs. 5Y Performance", "Compares ongoing annual fees against 5-year cumulative return.");
+      matchAndBadge("#view-funds h2, #view-funds h4", "Total Fee (%) vs. 5-Year Return", "Fee Drag vs. 5Y Performance", "Compares ongoing annual fees against 5-year cumulative return.");
 
       // View 3: ETFs
       matchAndBadge("#view-etfs span", "Tracked ETFs", "Tracked ETFs", "Exchange-Traded Funds listed on Nasdaq Stockholm (SEK) and Frankfurt/Xetra (EUR).");
       matchAndBadge("#view-etfs span", "Avg. Spread", "Bid-Ask Spread (%)", "Typical difference between buy and sell order prices on the exchange.");
-      matchAndBadge("#view-etfs h2", "All ETFs in Watchlist", "Full ETF Watchlist", "Sortable ETF table with switchable Dividends/History and Live Intraday Quote views.");
+      matchAndBadge("#view-etfs h2, #view-etfs h4", "All ETFs in Watchlist", "Full ETF Watchlist", "Sortable ETF table with switchable Dividends/History and Live Intraday Quote views.");
 
       // View 3B: Current Portfolio Headlines, KPIs & Columns
       matchAndBadge("#view-holdings span", "Total Portfolio Value", "Total Current Portfolio Value", "Live market value of all your owned holdings calculated as (Current Price or NAV × Shares Owned × FX Rate to " + HOME_CUR + ").");
@@ -138,7 +138,7 @@
 
       // View 5: Comparison & DCF
       matchAndBadge("#view-compare h2", "Side-by-Side Comparison", "Multi-Asset Duel", "Compare up to 4 stocks, funds, or ETFs side-by-side with automatic ★ best-in-row highlights.");
-      matchAndBadge("#view-compare h3", "Advisor Quick Takeaways", "Category Champions & Auto-Verdict", "Automatically crowns the winner in Cash Yield, Valuation/Fee, Quality/Sharpe, 5Y Growth, and Lowest Volatility, flags concentration or yield-trap risks, and calculates a balanced multi-factor score.");
+      matchAndBadge("#view-compare h4", "Advisor Quick Takeaways", "Category Champions & Auto-Verdict", "Automatically crowns the winner in Cash Yield, Valuation/Fee, Quality/Sharpe, 5Y Growth, and Lowest Volatility, flags concentration or yield-trap risks, and calculates a balanced multi-factor score.");
       matchAndBadge("#view-compare h2", "Historical Performance", "Multi-Period Return & CAGR", "Compares 1-day to 5-year cumulative performance, annualized CAGR, and 5-year capital growth.");
       matchAndBadge("#view-compare h2", "Side-by-Side 12-Month Dividend Calendar", "Side-by-Side Dividend Timing", "Color-coded stacked bar chart & monthly grid showing which months each compared security pays dividends, making it easy to combine complementary payout schedules.");
       matchAndBadge("#view-compare h2", "Quick Discounted Cash Flow", "5-Year DCF Intrinsic Valuation", "Discounts 5 years of projected Free Cash Flow plus a Gordon Growth Terminal Value back to today's fair share price.");

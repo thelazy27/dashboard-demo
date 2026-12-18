@@ -75,24 +75,21 @@
           <button id="openDataSyncModalBtn" type="button" class="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800">
             Data Sync <span id="headerSyncBadge" class="text-slate-400">Built-in prices</span>
           </button>
+          <button id="openDataHealthBtn" type="button" onclick="switchTab('health')" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800" title="How fresh and complete the numbers behind the rankings are">Data Health</button>
           <button id="openUpdatingGuideBtn" type="button" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800">Guide</button>
           <button id="tourBtn" type="button" onclick="tourStart()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800" title="A one-minute walk through the dashboard">Tour</button>
           <button id="languageBtn" type="button" onclick="i18nSwitch()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800">Svenska</button>
           <button id="openSetupWizardBtn" type="button" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800" title="Country, currency, broker, account type, holdings and monthly saving">Setup</button>
+          <button id="openBackupBtn" type="button" onclick="document.getElementById('bkDialog').showModal()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800" title="Save or restore everything this browser has saved">Backup</button>
         </div>
       </div>
       <nav class="main-tabs" aria-label="Main navigation">
         <button type="button" data-tab="overview" class="main-tab-btn" aria-current="page">Overview</button>
         <button type="button" id="navTabHoldingsBtn" data-tab="holdings" class="main-tab-btn">My Portfolio</button>
-        <button type="button" id="navTabStocksBtn" data-tab="stocks" class="main-tab-btn">Stocks</button>
-        <button type="button" id="navTabFundsBtn" data-tab="funds" class="main-tab-btn">Funds</button>
-        <button type="button" id="navTabEtfsBtn" data-tab="etfs" class="main-tab-btn">ETFs</button>
+        <button type="button" id="navTabFindBtn" data-tab="stocks" data-group="stocks funds etfs winners" class="main-tab-btn">Find investments</button>
         <button type="button" data-tab="compare" class="main-tab-btn">Compare</button>
         <button type="button" data-tab="savings" class="main-tab-btn">Savings Plan</button>
-        <button type="button" data-tab="portfolio" class="main-tab-btn">60/40 Builder</button>
-        <button type="button" data-tab="winners" class="main-tab-btn">Winner Finder</button>
-        <button type="button" data-tab="lab" class="main-tab-btn">Watchlists &amp; Simulator</button>
-        <button type="button" data-tab="health" class="main-tab-btn">Data Health</button>
+        <button type="button" id="navTabPlanBtn" data-tab="lab" data-group="lab portfolio" class="main-tab-btn">Plan &amp; simulate</button>
       </nav>
       <!-- On a phone: a tab picker instead of the sideways tab bar (js/mobile-nav.js) -->
       <label id="mobileTabBar" class="flex items-center gap-2 pb-2.5 pt-2 text-xs text-slate-400"><span class="shrink-0">Tab</span>
@@ -116,6 +113,22 @@
   </div>
 
   <!-- Data Automation & Live Sync Modal -->
+  <!-- Back up everything (js/backup.js), opened with the header's Backup button -->
+  <dialog id="bkDialog" aria-labelledby="bkTitle" class="w-[min(92vw,40rem)] rounded-2xl border border-slate-700 bg-slate-900 p-0 text-slate-200 shadow-2xl backdrop:bg-slate-950/80">
+        <section id="bkSection" class="p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 id="bkTitle" class="text-base font-bold text-white">Back up everything</h2>
+              <p class="mt-1 text-xs text-slate-400">Holdings, watchlists, simulations and history are only saved in this browser. <span id="bkStatus"></span></p></div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="document.getElementById('bkDialog').close()" class="order-last rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-400 hover:text-white">Close</button>
+              <button type="button" onclick="bkExport()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Save full backup</button>
+              <label class="cursor-pointer focus-within:border-cyan-500 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Restore full backup<input id="bkInput" type="file" accept=".json,application/json" class="sr-only" onchange="bkPick(this)"></label>
+            </div>
+          </div>
+          <div id="bkConfirm" role="alert" class="mt-4 hidden rounded-xl border border-amber-500/40 bg-amber-500/10 p-4"></div>
+        </section>
+  </dialog>
+
   <div id="dataSyncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-labelledby="dataSyncModalTitle">
     <div class="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-slate-700/80 bg-slate-900 shadow-2xl">
       <!-- Modal Header -->
@@ -810,23 +823,31 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
       </div>
       <section id="ovDetail" class="hidden rounded-2xl border border-cyan-500/40 bg-slate-900/75 p-4 sm:p-5"></section>
       <div id="ovCards" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
-      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 class="text-base font-bold text-white">Portfolio value over time</h2><div id="histControls" class="flex flex-wrap gap-1.5"></div></div>
+      <!-- Your portfolio over time: value (js/history.js) and return vs an index (js/performance.js), one at a time (js/subtabs.js) -->
+      <section id="ovTimeGroup" class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <h2 class="text-base font-bold text-white">Your portfolio over time</h2>
+        <div class="subtabs mt-3" role="tablist" aria-label="Your portfolio over time">
+          <button type="button" role="tab" data-subtab="histPanel">Value</button>
+          <button type="button" role="tab" data-subtab="pfSection">Return vs an index</button>
+        </div>
+        <div id="histPanel" class="subtab-panel mt-4">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2"><h4 class="text-sm font-bold text-white">Portfolio value over time</h4><div id="histControls" class="flex flex-wrap gap-1.5"></div></div>
         <div id="histSummary"></div>
         <div id="histPlot" class="mt-4 hidden h-64"><canvas id="histChart" role="img" aria-label="Portfolio value per day; the same numbers are in the table below"></canvas></div>
         <p id="histNote" class="mt-2 text-xs text-amber-300 empty:hidden"></p>
         <details id="histTableBox" class="mt-3 hidden text-xs"><summary class="cursor-pointer font-semibold text-cyan-300">Show daily values</summary><div id="histTable" class="mt-2 max-h-72 overflow-auto"></div></details>
-      </section>
-      <!-- Your return vs an index: deposits taken out, per year, and the same money in an index fund (js/performance.js) -->
-      <section id="pfSection" class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
-        <div class="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 class="text-base font-bold text-white">Your return vs an index</h2>
+        </div>
+        <!-- Your return vs an index: deposits taken out, per year, and the same money in an index fund (js/performance.js) -->
+        <div id="pfSection" class="subtab-panel mt-4">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2"><h4 class="text-sm font-bold text-white">Your return vs an index</h4>
           <label class="flex items-center gap-2 text-xs text-slate-300"><span>Compare with</span><select id="pfBench" onchange="pfSetBench(this.value)" class="max-w-[16rem] rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white focus:border-cyan-500 focus:outline-none"></select></label></div>
         <p class="text-xs text-slate-400">Your portfolio's value also grows when you put money in. These numbers take your own deposits out, so they show only what the market did with your money, and compare it with an index fund you could have bought instead.</p>
-        <h3 class="mt-4 text-sm font-semibold text-white">Since the dashboard started saving your portfolio value</h3>
+        <h4 class="mt-4 text-sm font-semibold text-white">Since the dashboard started saving your portfolio value</h4>
         <div id="pfHistory"></div>
-        <h3 class="mt-5 text-sm font-semibold text-white">Since you bought</h3>
+        <h4 class="mt-5 text-sm font-semibold text-white">Since you bought</h4>
         <div id="pfPurchase"></div>
         <p class="mt-4 text-xs text-slate-400">Prices only: dividends paid out in cash are left out on both sides, while funds that reinvest their dividends have them in the price. An index in another currency is counted at today's exchange rate. Past returns do not tell you future ones. This is a tool, not financial advice.</p>
+        </div>
       </section>
       <div class="grid gap-6 lg:grid-cols-2">
         <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
@@ -838,7 +859,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           <div id="ovMovers" class="grid gap-6 sm:grid-cols-2"></div>
         </section>
         <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
-          <div class="mb-2 flex items-center justify-between gap-2"><h2 class="text-base font-bold text-white">Upcoming dividends</h2><button type="button" onclick="switchTab('holdings')" class="text-xs font-semibold text-cyan-300 hover:underline">Full calendar</button></div>
+          <div class="mb-2 flex items-center justify-between gap-2"><h2 class="text-base font-bold text-white">Upcoming dividends</h2><button type="button" onclick="switchTab('holdings'); subtabOpen('cpDivCalPanel'); document.getElementById('cpGroupDividends').scrollIntoView({ block: 'start' })" class="text-xs font-semibold text-cyan-300 hover:underline">Full calendar</button></div>
           <div id="ovPayouts"></div>
           <p class="mt-2 text-xs text-slate-400">Estimated from the past year's payments, before tax.</p>
         </section>
@@ -847,21 +868,26 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           <div id="ovWatch"></div>
         </section>
       </div>
-      <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
-        <div class="mb-3"><h2 class="text-base font-bold text-white">News summary <span class="ml-1 rounded-full bg-slate-800 px-2 py-0.5 align-middle text-xs font-semibold text-slate-300">AI</span></h2>
-          <p class="mt-1 text-xs text-slate-400">The companies with the most headlines in the last few days, summed up so you don't have to read every article. Your holdings and watchlists come first.</p></div>
-        <div id="newsSummaryList"></div>
-        <p id="newsSummaryNote" class="mt-2 text-xs text-slate-400"></p>
-      </section>
-      <div class="grid gap-6 lg:grid-cols-3">
-      <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 lg:col-span-2">
-        <div class="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 class="flex items-center gap-2 text-base font-bold text-white">News <span id="newsCount" class="font-mono text-sm font-semibold text-slate-400"></span></h2><div id="newsControls" class="flex flex-wrap gap-1.5"></div></div>
+      <!-- News: headlines (js/news.js), the AI summary (news_summary.js) and US politicians' trades, one at a time (js/subtabs.js) -->
+      <section id="ovNewsGroup" class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <h2 class="text-base font-bold text-white">News</h2>
+        <div class="subtabs mt-3" role="tablist" aria-label="News">
+          <button type="button" role="tab" data-subtab="newsPanel">Headlines <span id="newsCount" class="font-mono"></span></button>
+          <button type="button" role="tab" data-subtab="newsSummaryPanel">AI summary</button>
+          <button type="button" role="tab" data-subtab="politiciansPanel">US politicians' trades</button>
+        </div>
+        <div id="newsPanel" class="subtab-panel mt-4">
+        <div class="mb-3 flex flex-wrap items-center justify-end gap-2"><div id="newsControls" class="flex flex-wrap gap-1.5"></div></div>
         <div id="newsKeywordBar" class="mb-3 flex flex-wrap gap-1.5 empty:hidden"></div>
         <div id="newsList" class="max-h-[32rem] overflow-y-auto"></div>
         <p id="newsNote" class="mt-2 text-xs text-slate-400"></p>
-      </section>
-      <section class="min-w-0 self-start rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
-        <h2 class="text-base font-bold text-white">US politicians' trades</h2>
+        </div>
+        <div id="newsSummaryPanel" class="subtab-panel mt-4">
+          <p class="mb-3 text-xs text-slate-400">The companies with the most headlines in the last few days, summed up so you don't have to read every article. Your holdings and watchlists come first.</p>
+        <div id="newsSummaryList"></div>
+        <p id="newsSummaryNote" class="mt-2 text-xs text-slate-400"></p>
+        </div>
+        <div id="politiciansPanel" class="subtab-panel mt-4 max-w-2xl">
         <p class="mt-2 text-xs text-slate-300">Members of the US Congress must report their stock trades, usually within 45 days. Capitol Trades lists them: who traded, which company, buy or sell, and the size range.</p>
         <a href="https://www.capitoltrades.com/trades" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400">Open latest trades on Capitol Trades ↗</a>
         <a href="https://www.capitoltrades.com/issuers" target="_blank" rel="noopener noreferrer" class="mt-2 block text-xs font-semibold text-cyan-300 hover:underline">Most traded companies ↗</a>
@@ -871,20 +897,20 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           <li>A politician's trade is information, not a reason to buy or sell.</li>
         </ul>
         <p class="mt-3 text-xs text-slate-500">Opens on their site. Capitol Trades blocks automatic downloads, so the dashboard links to it instead of copying its list.</p>
-      </section>
-      </div>
-      <section id="bkSection" class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div><h2 class="text-base font-bold text-white">Back up everything</h2>
-            <p class="mt-1 text-xs text-slate-400">Holdings, watchlists, simulations and history are only saved in this browser. <span id="bkStatus"></span></p></div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="bkExport()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Save full backup</button>
-            <label class="cursor-pointer focus-within:border-cyan-500 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Restore full backup<input id="bkInput" type="file" accept=".json,application/json" class="sr-only" onchange="bkPick(this)"></label>
-          </div>
         </div>
-        <div id="bkConfirm" role="alert" class="mt-4 hidden rounded-xl border border-amber-500/40 bg-amber-500/10 p-4"></div>
       </section>
     </div>
+
+    <!-- Find investments: one main tab for Stocks, Funds, ETFs and Winner Finder; this row picks which (switchTab in js/app.js) -->
+    <nav id="findBar" class="tab-group-bar mb-6 hidden" data-for="stocks funds etfs winners" aria-label="Find investments">
+      <p class="mb-2 text-xs text-slate-400">Look through the securities the dashboard follows, or let Winner Finder rank them all by what you care about.</p>
+      <div class="subtabs">
+        <button type="button" data-find="stocks" id="navTabStocksBtn" onclick="switchTab('stocks')">Stocks</button>
+        <button type="button" data-find="funds" id="navTabFundsBtn" onclick="switchTab('funds')">Funds</button>
+        <button type="button" data-find="etfs" id="navTabEtfsBtn" onclick="switchTab('etfs')">ETFs</button>
+        <button type="button" data-find="winners" onclick="switchTab('winners')">Winner Finder</button>
+      </div>
+    </nav>
 
     <!-- ===================================================================== -->
     <!-- VIEW 1: STOCKS (35)                                                   -->
@@ -1080,12 +1106,19 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         </div>
       </section>
 
-      <!-- 1.4 Side-by-Side Stock Comparison & Dividend Simulator -->
-      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+      <!-- Side by side and two charts, one at a time (js/subtabs.js) -->
+      <section id="stockMoreGroup" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <h2 class="text-base font-bold text-white">Side by side and charts</h2>
+        <div class="subtabs mt-3" role="tablist" aria-label="Side by side and charts">
+          <button type="button" role="tab" data-subtab="stockSidePanel">Side by side</button>
+          <button type="button" role="tab" data-subtab="stockChart1Panel">Top dividend yield</button>
+          <button type="button" role="tab" data-subtab="stockChart2Panel">P/E vs ROE</button>
+        </div>
+        <div id="stockSidePanel" class="subtab-panel mt-4">
         <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div class="flex items-center gap-2">
-              <h2 class="text-base font-bold text-white">Side-by-Side Stock Comparison & Dividend Simulator</h2>
+              <h4 class="text-sm font-bold text-white">Side-by-Side Stock Comparison & Dividend Simulator</h4>
               <span id="stockCompareCountBadge" class="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-300">4 / 4 selected</span>
             </div>
             <p class="text-xs text-slate-400">Compare key metrics, payout frequency, loan-to-value, and annual cash flow</p>
@@ -1112,14 +1145,11 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         <div id="stockComparisonGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           <!-- Populated by JS -->
         </div>
-      </section>
-
-      <!-- 1.3 Stock Charts -->
-      <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        </div>
+        <div id="stockChart1Panel" class="subtab-panel mt-4 flex flex-col">
           <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 class="text-base font-bold text-white">Top 12 Dividend Yield (%)</h2>
+              <h4 class="text-sm font-bold text-white">Top 12 Dividend Yield (%)</h4>
               <p class="text-xs text-slate-400">Color-coded by dividend payout frequency per year</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
@@ -1133,10 +1163,9 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
             <canvas id="stockYieldBarChart"></canvas>
           </div>
         </div>
-
-        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <div id="stockChart2Panel" class="subtab-panel mt-4 flex flex-col">
           <div class="mb-4">
-            <h2 class="text-base font-bold text-white">Valuation (P/E) vs. Profitability (ROE %)</h2>
+            <h4 class="text-sm font-bold text-white">Valuation (P/E) vs. Profitability (ROE %)</h4>
             <p class="text-xs text-slate-400">Bubble size = dividend yield • Gold border = your holdings</p>
           </div>
           <div class="relative h-[330px] w-full">
@@ -1313,12 +1342,19 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         </div>
       </section>
 
-      <!-- 2.4 Side-by-Side Fund Comparison & Fee Impact Simulator -->
-      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+      <!-- Side by side and two charts, one at a time (js/subtabs.js) -->
+      <section id="fundMoreGroup" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <h2 class="text-base font-bold text-white">Side by side and charts</h2>
+        <div class="subtabs mt-3" role="tablist" aria-label="Side by side and charts">
+          <button type="button" role="tab" data-subtab="fundSidePanel">Side by side</button>
+          <button type="button" role="tab" data-subtab="fundChart1Panel">Top returns</button>
+          <button type="button" role="tab" data-subtab="fundChart2Panel">Fee vs return</button>
+        </div>
+        <div id="fundSidePanel" class="subtab-panel mt-4">
         <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div class="flex items-center gap-2">
-              <h2 class="text-base font-bold text-white">Side-by-Side Fund Comparison & 10-Year Fee Cost</h2>
+              <h4 class="text-sm font-bold text-white">Side-by-Side Fund Comparison & 10-Year Fee Cost</h4>
               <span id="fundCompareCountBadge" class="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-300">4 / 4 selected</span>
             </div>
             <p class="text-xs text-slate-400">Compare ongoing fees, Sharpe ratio, Morningstar rating, and 1Y/3Y/5Y returns</p>
@@ -1348,14 +1384,11 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         <div id="fundComparisonGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           <!-- Populated by JS -->
         </div>
-      </section>
-
-      <!-- 2.3 Fund Charts -->
-      <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        </div>
+        <div id="fundChart1Panel" class="subtab-panel mt-4 flex flex-col">
           <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 class="text-base font-bold text-white">Top 12 Funds by Return (%)</h2>
+              <h4 class="text-sm font-bold text-white">Top 12 Funds by Return (%)</h4>
               <p class="text-xs text-slate-400">Switch between 5Y, 3Y, 1Y, and YTD cumulative performance</p>
             </div>
             <div class="inline-flex rounded-xl border border-slate-800 bg-slate-950/80 p-1">
@@ -1369,10 +1402,9 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
             <canvas id="fundReturnBarChart"></canvas>
           </div>
         </div>
-
-        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <div id="fundChart2Panel" class="subtab-panel mt-4 flex flex-col">
           <div class="mb-4">
-            <h2 class="text-base font-bold text-white">Total Fee (%) vs. 5-Year Return (%)</h2>
+            <h4 class="text-sm font-bold text-white">Total Fee (%) vs. 5-Year Return (%)</h4>
             <p class="text-xs text-slate-400">Upper-left quadrant = low fees + high 5-year return • Gold border = your holdings</p>
           </div>
           <div class="relative h-[330px] w-full">
@@ -1541,12 +1573,19 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         </div>
       </section>
 
-      <!-- 3.4 Side-by-Side ETF Comparison -->
-      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+      <!-- Side by side and two charts, one at a time (js/subtabs.js) -->
+      <section id="etfMoreGroup" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <h2 class="text-base font-bold text-white">Side by side and charts</h2>
+        <div class="subtabs mt-3" role="tablist" aria-label="Side by side and charts">
+          <button type="button" role="tab" data-subtab="etfSidePanel">Side by side</button>
+          <button type="button" role="tab" data-subtab="etfChart1Panel">Ranking</button>
+          <button type="button" role="tab" data-subtab="etfChart2Panel">Fee vs spread</button>
+        </div>
+        <div id="etfSidePanel" class="subtab-panel mt-4">
         <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div class="flex items-center gap-2">
-              <h2 class="text-base font-bold text-white">Side-by-Side ETF Comparison</h2>
+              <h4 class="text-sm font-bold text-white">Side-by-Side ETF Comparison</h4>
               <span id="etfCompareCountBadge" class="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-300">4 / 4 selected</span>
             </div>
             <p class="text-xs text-slate-400">Compare dividend yield, product fee, spread, currency, and historical returns</p>
@@ -1567,14 +1606,11 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         <div id="etfComparisonGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           <!-- Populated by JS -->
         </div>
-      </section>
-
-      <!-- 3.3 ETF Charts -->
-      <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        </div>
+        <div id="etfChart1Panel" class="subtab-panel mt-4 flex flex-col">
           <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 class="text-base font-bold text-white">ETF Ranking by Yield or Return (%)</h2>
+              <h4 class="text-sm font-bold text-white">ETF Ranking by Yield or Return (%)</h4>
               <p class="text-xs text-slate-400">Switch between Dividend Yield, 1-Year, and 5-Year performance</p>
             </div>
             <div class="inline-flex rounded-xl border border-slate-800 bg-slate-950/80 p-1">
@@ -1587,10 +1623,9 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
             <canvas id="etfReturnBarChart"></canvas>
           </div>
         </div>
-
-        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <div id="etfChart2Panel" class="subtab-panel mt-4 flex flex-col">
           <div class="mb-4">
-            <h2 class="text-base font-bold text-white">Product Fee (%) vs. Bid-Ask Spread (%)</h2>
+            <h4 class="text-sm font-bold text-white">Product Fee (%) vs. Bid-Ask Spread (%)</h4>
             <p class="text-xs text-slate-400">Lower-left = lowest total trading & holding cost • Bubble size = dividend yield</p>
           </div>
           <div class="relative h-[330px] w-full">
@@ -1763,19 +1798,94 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         </div>
       </section>
 
+      <!-- Value by holding and by asset class -->
+      <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+          <div class="mb-4">
+            <h4 class="text-base font-bold text-white">Current Portfolio Value by Holding (<span class="cur">SEK</span>)</h4>
+            <p class="text-xs text-slate-400">Live position size calculated from latest Data Sync price × shares owned</p>
+          </div>
+          <div class="relative h-[300px] w-full">
+            <canvas id="cpHoldingsBarChart"></canvas>
+          </div>
+        </div>
+
+        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+          <div class="mb-4">
+            <h4 class="text-base font-bold text-white">Allocation Breakdown by Asset Class (%)</h4>
+            <p class="text-xs text-slate-400">Distribution across Stocks, Mutual Funds, and ETFs in <span class="cur">SEK</span></p>
+          </div>
+          <div class="relative h-[300px] w-full">
+            <canvas id="cpAssetMixChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Holdings Picker, closed until opened -->
+      <details id="cpPickerBox" class="rounded-2xl border border-slate-800 bg-slate-900/75 shadow-lg">
+        <summary class="cursor-pointer px-5 py-4">
+          <span class="text-base font-bold text-white">Quick Holdings Picker</span>
+          <span class="mt-0.5 block text-xs text-slate-400">Check any Stock, Fund, or ETF you own and enter your share/unit count directly</span>
+        </summary>
+        <div class="border-t border-slate-800 px-5 py-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex flex-wrap rounded-xl border border-slate-800 bg-slate-950/80 p-1">
+              <button id="cpPickerAllBtn" data-cppicker="ALL" class="cp-picker-filter-btn rounded-lg bg-cyan-500 px-2.5 py-1 text-xs font-semibold text-slate-950 transition">All</button>
+              <button id="cpPickerStockBtn" data-cppicker="Stock" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Stocks</button>
+              <button id="cpPickerUsBtn" data-cppicker="US" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">US Stocks</button>
+              <button id="cpPickerFundBtn" data-cppicker="Fund" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Funds</button>
+              <button id="cpPickerEtfBtn" data-cppicker="ETF" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">ETFs</button>
+              <button id="cpPickerOwnedBtn" data-cppicker="OWNED_ONLY" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">In Portfolio</button>
+            </div>
+            <input
+              id="cpPickerSearchInput"
+              type="text"
+              placeholder="Filter securities..."
+              class="w-48 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+            />
+          </div>
+        </div>
+        <div class="max-h-[420px] overflow-auto">
+          <table class="w-full border-collapse text-left text-xs">
+            <thead class="sticky top-0 z-10 border-b border-slate-800 bg-slate-950 text-[11px] font-semibold text-slate-400">
+              <tr>
+                <th class="px-3 py-3 text-center">Owned</th>
+                <th class="px-3 py-3">Security</th>
+                <th class="px-3 py-3">Type & Category</th>
+                <th class="px-3 py-3 text-right">Current Price / NAV</th>
+                <th class="px-3 py-3 text-right">Shares / Units</th>
+                <th class="px-3 py-3 text-right">Current Value (<span class="cur">SEK</span>)</th>
+              </tr>
+            </thead>
+            <tbody id="cpPickerTableBody" class="divide-y divide-slate-800/70">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <!-- Accounts & tax: accounts, trade history, K4 (one part shown at a time, js/subtabs.js) -->
+      <section id="cpGroupAccounts" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <h2 class="text-base font-bold text-white">Accounts &amp; tax</h2>
+        <p class="text-xs text-slate-400">Which account each holding is in, what you have bought and sold, and the K4 tax form for a regular account.</p>
+        <div class="subtabs mt-3" role="tablist" aria-label="Accounts &amp; tax">
+          <button type="button" role="tab" data-subtab="axPanel">Accounts</button>
+          <button type="button" role="tab" data-subtab="tdPanel">Trade history</button>
+          <button type="button" role="tab" data-subtab="txPanel">Tax report (K4)</button>
+        </div>
       <!-- Accounts: ISK, KF, depå or your own; value, gain and rough tax per account (js/accounts.js) -->
-      <div id="axPanel" class="mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+      <div id="axPanel" class="subtab-panel mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
         <div>
-          <h3 class="text-sm font-bold text-white">Accounts</h3>
+          <h4 class="text-sm font-bold text-white">Accounts</h4>
           <p class="text-xs text-slate-400">Which account each holding is in, and how much is in each one. Rename the accounts or add your own, for example a partner's ISK.</p>
         </div>
         <div id="axBody" class="mt-3"></div>
       </div>
 
       <!-- Trade history: buys, sells and dividends, gain on each sale (js/trades.js) -->
-      <div id="tdPanel" class="mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+      <div id="tdPanel" class="subtab-panel mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
         <div>
-          <h3 class="text-sm font-bold text-white">Trade history</h3>
+          <h4 class="text-sm font-bold text-white">Trade history</h4>
           <p class="text-xs text-slate-400">Log what you buy and sell, and the dividends you get. It shows the gain on each sale, and makes "Your return vs an index" on the Overview exact. You can also fill in past trades: choose "Already in My Portfolio" so your units are not counted twice.</p>
         </div>
         <form id="tdForm" onsubmit="tdAdd(event)" class="mt-3 flex flex-wrap items-end gap-3">
@@ -1797,46 +1907,57 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
       </div>
 
       <!-- K4 tax report: the logged sales of one year, per security, for a regular account (js/tax-report.js) -->
-      <div id="txPanel" class="mt-4 hidden rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+      <div id="txPanel" class="subtab-panel mt-4 hidden rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
         <div>
-          <h3 class="text-sm font-bold text-white">Tax report (K4)</h3>
+          <h4 class="text-sm font-bold text-white">Tax report (K4)</h4>
           <p class="text-xs text-slate-400">The sales from your trade history, added up per security the way the K4 form asks for them. Only for a regular account (depå): on an ISK or KF you do not fill in a K4.</p>
         </div>
         <div id="txBody" class="mt-3"></div>
       </div>
+      </section>
 
+      <!-- Check-up: health check, currency exposure, fund overlap, advisor (one part shown at a time, js/subtabs.js) -->
+      <section id="cpGroupCheckup" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <h2 class="text-base font-bold text-white">Check-up</h2>
+        <p class="text-xs text-slate-400">Is your money spread out well, and what does it cost? Four checks of what you own. Checks, not personal investment advice.</p>
+        <div class="subtabs mt-3" role="tablist" aria-label="Check-up">
+          <button type="button" role="tab" data-subtab="phPanel">Health check</button>
+          <button type="button" role="tab" data-subtab="cxPanel">Currency</button>
+          <button type="button" role="tab" data-subtab="foPanel">Fund overlap</button>
+          <button type="button" role="tab" data-subtab="cpAdvisor">Advisor</button>
+        </div>
       <!-- Portfolio health check: concentration and fund fees (js/portfolio-health.js) -->
-      <div id="phPanel" class="mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+      <div id="phPanel" class="subtab-panel mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
         <div>
-          <h3 id="phTitle" class="text-sm font-bold text-white">Portfolio health check</h3>
+          <h4 id="phTitle" class="text-sm font-bold text-white">Portfolio health check</h4>
           <p class="text-xs text-slate-400">Is too much in one company, one sector or one country, and what do your funds cost each year? Change the limits in <code>settings.js</code> (<code>healthLimits</code>). A check, not personal investment advice.</p>
         </div>
         <div id="phBody" class="mt-3 space-y-3"></div>
       </div>
 
       <!-- Currency exposure: how much is really in USD, EUR and others (js/currency-exposure.js) -->
-      <div id="cxPanel" class="mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+      <div id="cxPanel" class="subtab-panel mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
         <div>
-          <h3 class="text-sm font-bold text-white">Currency exposure</h3>
+          <h4 class="text-sm font-bold text-white">Currency exposure</h4>
           <p class="text-xs text-slate-400">How much of your money moves with the dollar, the euro and other currencies, counted by where the companies are. An estimate, not personal investment advice.</p>
         </div>
         <div id="cxBody" class="mt-3"></div>
       </div>
 
       <!-- Fund overlap check: do your funds own the same companies? (js/fund-overlap.js) -->
-      <div id="foPanel" class="mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+      <div id="foPanel" class="subtab-panel mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
         <div>
-          <h3 class="text-sm font-bold text-white">Fund overlap check</h3>
+          <h4 class="text-sm font-bold text-white">Fund overlap check</h4>
           <p class="text-xs text-slate-400">Do your funds and ETFs own the same companies? Then you are less spread out than it looks, and you may pay two fees for the same thing. A check, not personal investment advice.</p>
         </div>
         <div id="foBody" class="mt-3"></div>
       </div>
 
       <!-- Current Portfolio Advisor Feedback -->
-      <div id="cpAdvisor" class="mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+      <div id="cpAdvisor" class="subtab-panel mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-bold text-white">Advisor feedback on your current portfolio</h3>
+            <h4 class="text-sm font-bold text-white">Advisor feedback on your current portfolio</h4>
             <p class="text-[11px] text-slate-400">Based on your actual holdings and market values, with stress tests. Not personal investment advice.</p>
           </div>
           <div class="flex items-center gap-2">
@@ -1846,13 +1967,22 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         </div>
         <div id="cpAdvisorBody" class="mt-3 space-y-3"></div>
       </div>
+      </section>
 
+      <!-- New money: buy next and rebalancing (one part shown at a time, js/subtabs.js) -->
+      <section id="cpGroupNewMoney" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <h2 class="text-base font-bold text-white">New money</h2>
+        <p class="text-xs text-slate-400">Two ways to decide where this month's savings go: a buy list, or a split toward the mix you want. Not personal investment advice.</p>
+        <div class="subtabs mt-3" role="tablist" aria-label="New money">
+          <button type="button" role="tab" data-subtab="bnPanel">What to buy</button>
+          <button type="button" role="tab" data-subtab="rbPanel">Rebalancing</button>
+        </div>
       <!-- Buy next: this month's savings -->
-      <div id="bnPanel" class="mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+      <div id="bnPanel" class="subtab-panel mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-bold text-white">What to buy with this month's savings</h3>
-            <p class="text-xs text-slate-400">Winner Finder score plus how well each security fills the gaps the advisor found above. Not personal investment advice.</p>
+            <h4 class="text-sm font-bold text-white">What to buy with this month's savings</h4>
+            <p class="text-xs text-slate-400">Winner Finder score plus how well each security fills the gaps found by the Advisor check. Not personal investment advice.</p>
           </div>
           <label class="flex items-center gap-2 text-xs font-medium text-slate-300" for="bnMonthly">Saving this month
             <input id="bnMonthly" type="number" min="0" step="100" inputmode="numeric" onchange="bnSetMonthly(this.value)" class="w-28 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-right font-mono text-sm text-white" />
@@ -1863,10 +1993,10 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
       </div>
 
       <!-- Rebalancing helper: split new money toward your target mix (js/rebalance.js) -->
-      <div id="rbPanel" class="mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+      <div id="rbPanel" class="subtab-panel mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-bold text-white">Rebalancing helper</h3>
+            <h4 class="text-sm font-bold text-white">Rebalancing helper</h4>
             <p class="text-xs text-slate-400">Set the share you want for each holding. When you add money, it shows what to buy to get back toward that mix without selling. A calculator, not personal investment advice.</p>
           </div>
           <label class="flex items-center gap-2 text-xs font-medium text-slate-300" for="rbAmount">Money to add
@@ -1876,36 +2006,21 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         </div>
         <div id="rbBody" class="mt-3"></div>
       </div>
-
-      <!-- 3B.4 Visual Portfolio Breakdown Charts -->
-      <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
-          <div class="mb-4">
-            <h2 class="text-base font-bold text-white">Current Portfolio Value by Holding (<span class="cur">SEK</span>)</h2>
-            <p class="text-xs text-slate-400">Live position size calculated from latest Data Sync price × shares owned</p>
-          </div>
-          <div class="relative h-[300px] w-full">
-            <canvas id="cpHoldingsBarChart"></canvas>
-          </div>
-        </div>
-
-        <div class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
-          <div class="mb-4">
-            <h2 class="text-base font-bold text-white">Allocation Breakdown by Asset Class (%)</h2>
-            <p class="text-xs text-slate-400">Distribution across Stocks, Mutual Funds, and ETFs in <span class="cur">SEK</span></p>
-          </div>
-          <div class="relative h-[300px] w-full">
-            <canvas id="cpAssetMixChart"></canvas>
-          </div>
-        </div>
       </section>
 
-      <!-- 3B.4B Current Portfolio 12-Month Dividend Calendar -->
-      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+      <!-- Dividends: calendar and passive income (one part shown at a time, js/subtabs.js) -->
+      <section id="cpGroupDividends" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+        <h2 class="text-base font-bold text-white">Dividends</h2>
+        <p class="text-xs text-slate-400">The dividends your holdings pay: month by month over the next year, and how your yearly income grows.</p>
+        <div class="subtabs mt-3" role="tablist" aria-label="Dividends">
+          <button type="button" role="tab" data-subtab="cpDivCalPanel">Calendar</button>
+          <button type="button" role="tab" data-subtab="dgPanel">Passive income</button>
+        </div>
+        <div id="cpDivCalPanel" class="subtab-panel mt-4">
         <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-base font-bold text-white">Projected 12-Month Dividend Calendar</h2>
+              <h4 class="text-base font-bold text-white">Projected 12-Month Dividend Calendar</h4>
               <span id="cpDivCalPeakBadge" class="whitespace-nowrap rounded-lg bg-emerald-500/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300">Peak: —</span>
             </div>
             <p class="text-xs text-slate-400">Estimated monthly <span class="cur">SEK</span> cash payouts based on your owned shares and each holding's payout schedule (12x, 4x, 2x, or 1x/yr)</p>
@@ -1929,9 +2044,11 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         </div>
         <p class="mt-3 text-xs text-slate-400">Before tax. Months come from each holding's payments over the past year (or its usual schedule); dates and amounts can change. Funds that reinvest their dividends are not included.</p>
 
+        </div>
+
         <!-- Passive income: how it has grown and where it could go (js/dividend-growth.js) -->
-        <div id="dgPanel" class="mt-6 border-t border-slate-800 pt-5">
-          <h3 class="text-sm font-bold text-white">Your passive income</h3>
+        <div id="dgPanel" class="subtab-panel mt-4">
+          <h4 class="text-sm font-bold text-white">Your passive income</h4>
           <p class="text-xs text-slate-400">The dividends your holdings pay in a year, how that has grown since you started saving your portfolio here, and where it could be if you keep saving. An estimate to plan with, not financial advice.</p>
           <div id="dgKpis" class="kpi-row mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
           <div class="mt-5 grid grid-cols-1 gap-6 xl:grid-cols-2">
@@ -1956,54 +2073,19 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           </div>
         </div>
       </section>
-
-      <!-- 3B.5 Quick Watchlist Picker to Check/Uncheck & Set Shares -->
-      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 shadow-lg">
-        <div class="flex flex-col gap-3 border-b border-slate-800 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h2 class="text-base font-bold text-white">Quick Holdings Picker</h2>
-            <p class="text-xs text-slate-400">Check any Stock, Fund, or ETF you own and enter your share/unit count directly</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex flex-wrap rounded-xl border border-slate-800 bg-slate-950/80 p-1">
-              <button id="cpPickerAllBtn" data-cppicker="ALL" class="cp-picker-filter-btn rounded-lg bg-cyan-500 px-2.5 py-1 text-xs font-semibold text-slate-950 transition">All</button>
-              <button id="cpPickerStockBtn" data-cppicker="Stock" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Stocks</button>
-              <button id="cpPickerUsBtn" data-cppicker="US" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">US Stocks</button>
-              <button id="cpPickerFundBtn" data-cppicker="Fund" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Funds</button>
-              <button id="cpPickerEtfBtn" data-cppicker="ETF" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">ETFs</button>
-              <button id="cpPickerOwnedBtn" data-cppicker="OWNED_ONLY" class="cp-picker-filter-btn rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800">In Portfolio</button>
-            </div>
-            <input
-              id="cpPickerSearchInput"
-              type="text"
-              placeholder="Filter securities..."
-              class="w-48 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div class="max-h-[420px] overflow-auto">
-          <table class="w-full border-collapse text-left text-xs">
-            <thead class="sticky top-0 z-10 border-b border-slate-800 bg-slate-950 text-[11px] font-semibold text-slate-400">
-              <tr>
-                <th class="px-3 py-3 text-center">Owned</th>
-                <th class="px-3 py-3">Security</th>
-                <th class="px-3 py-3">Type & Category</th>
-                <th class="px-3 py-3 text-right">Current Price / NAV</th>
-                <th class="px-3 py-3 text-right">Shares / Units</th>
-                <th class="px-3 py-3 text-right">Current Value (<span class="cur">SEK</span>)</th>
-              </tr>
-            </thead>
-            <tbody id="cpPickerTableBody" class="divide-y divide-slate-800/70">
-              <!-- Populated by JS -->
-            </tbody>
-          </table>
-        </div>
-      </section>
     </div>
 
     <!-- ===================================================================== -->
     <!-- VIEW 4: 60/40 PORTFOLIO BUILDER & OVERVIEW (82)                       -->
+    <!-- Plan & simulate: one main tab for Watchlists & Simulator and the 60/40 Builder; this row picks which -->
+    <nav id="planBar" class="tab-group-bar mb-6 hidden" data-for="lab portfolio" aria-label="Plan and simulate">
+      <p class="mb-2 text-xs text-slate-400">Try out ideas before you buy: keep watchlists and test made-up portfolios, or build a model portfolio from a 60/40 split.</p>
+      <div class="subtabs">
+        <button type="button" data-find="lab" onclick="switchTab('lab')">Watchlists &amp; Simulator</button>
+        <button type="button" data-find="portfolio" onclick="switchTab('portfolio')">60/40 Builder</button>
+      </div>
+    </nav>
+
     <!-- ===================================================================== -->
     <div id="view-portfolio" class="hidden space-y-6">
       <!-- 4.1 60/40 Simulator Top Panel -->
@@ -2155,7 +2237,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           <div id="p6040Advisor" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 class="text-sm font-bold text-white">Advisor feedback on your model basket</h3>
+                <h4 class="text-sm font-bold text-white">Advisor feedback on your model basket</h4>
                 <p class="text-[11px] text-slate-400">Rule-based checks that update as you change weights. Not personal investment advice.</p>
               </div>
               <div class="flex items-center gap-2">
@@ -2392,12 +2474,8 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         <label class="mt-3 flex items-center gap-2 text-sm text-slate-200"><input data-gt="real" type="checkbox" onchange="gtInput(this)" class="h-4 w-4 accent-cyan-500"> The goal is in today's money</label>
         <p class="mt-1 text-xs text-slate-400">Unticked, the goal is the amount on your account in that year. Ticked, it is what that amount buys today: with inflation you need more kronor later for the same things.</p>
         <div id="gtStatus" class="mt-4"></div>
-      </section>
-
-      <section class="kpi-row grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" id="gtCards"></section>
-
-      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
-        <h2 class="text-base font-bold text-white">Ahead of or behind plan</h2>
+        <div class="kpi-row mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" id="gtCards"></div>
+        <h4 class="mt-5 text-sm font-bold text-white">Ahead of or behind plan</h4>
         <div id="gtTrack" class="mt-2"></div>
         <p class="mt-3 text-xs text-slate-400">A smooth estimate, not a forecast or financial advice. Real returns vary a lot from year to year.</p>
       </section>
@@ -2447,7 +2525,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
             <button type="button" onclick="spReset()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Reset</button>
           </div>
         </div>
-        <h3 class="mt-4 text-sm font-bold text-white">Your plan</h3>
+        <h4 class="mt-4 text-sm font-bold text-white">Your plan</h4>
         <div class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label class="text-xs text-slate-400">Starting amount (<span class="cur">SEK</span>)
             <input data-sp="start" type="number" step="1000" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
@@ -2464,7 +2542,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           <label class="flex items-center gap-2 pb-2 text-sm text-slate-200"><input data-sp="raiseInfl" type="checkbox" onchange="spInput(this)" class="h-4 w-4 accent-cyan-500"> Match inflation</label>
         </div>
         <p id="spRaiseNote" class="mt-2 text-xs text-slate-400"></p>
-        <h3 class="mt-5 text-sm font-bold text-white">Expected return</h3>
+        <h4 class="mt-5 text-sm font-bold text-white">Expected return</h4>
         <div class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label class="text-xs text-slate-400 sm:col-span-2">Based on
             <select id="spSource" onchange="spPickSource(this.value)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"></select></label>
@@ -2474,7 +2552,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
             <input data-sp="spread" type="number" step="0.5" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
         </div>
         <p id="spSourceNote" class="mt-2 text-xs text-slate-400"></p>
-        <h3 class="mt-5 text-sm font-bold text-white">Costs, tax and inflation</h3>
+        <h4 class="mt-5 text-sm font-bold text-white">Costs, tax and inflation</h4>
         <div class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label class="text-xs text-slate-400">Yearly fee (%)
             <input data-sp="fee" type="number" step="0.05" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
@@ -2491,20 +2569,23 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           </div>
         </div>
         <p class="mt-2 text-xs text-slate-400">ISK 2027: 30% tax on a standard income of 3.88% (the government borrowing rate of 2.88% plus 1 point), which is 1.164% a year. The first 300 000 SEK is tax free per person, for all ISK and KF accounts together. The rate changes each year with the government borrowing rate.</p>
-      </section>
 
-      <section class="kpi-row grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" id="spCards"></section>
-
-      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
-        <h2 class="text-base font-bold text-white">Year by year (<span class="cur">SEK</span>, today's money)</h2>
-        <p id="spAssumptions" class="mt-1 text-xs text-slate-400"></p>
-        <div id="spTable" class="table-scroll mt-3 max-h-96 overflow-auto"></div>
-      </section>
-
-      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
-        <h2 class="text-base font-bold text-white">Growth chart</h2>
-        <p class="text-xs text-slate-400">Today's money. The same numbers are in the table above.</p>
-        <div class="mt-2 h-80"><canvas id="spChart" role="img" aria-label="Savings in the bad, middle and good case; the same numbers are in the table above"></canvas></div>
+        <h4 class="mt-6 border-t border-slate-800 pt-5 text-sm font-bold text-white">Result</h4>
+        <div class="kpi-row mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" id="spCards"></div>
+        <div class="subtabs mt-4" role="tablist" aria-label="Result">
+          <button type="button" role="tab" data-subtab="spTablePanel">Year by year</button>
+          <button type="button" role="tab" data-subtab="spChartPanel">Growth chart</button>
+        </div>
+        <div id="spTablePanel" class="subtab-panel mt-3">
+          <h4 class="text-sm font-bold text-white">Year by year (<span class="cur">SEK</span>, today's money)</h4>
+          <p id="spAssumptions" class="mt-1 text-xs text-slate-400"></p>
+          <div id="spTable" class="table-scroll mt-3 max-h-96 overflow-auto"></div>
+        </div>
+        <div id="spChartPanel" class="subtab-panel mt-3">
+          <h4 class="text-sm font-bold text-white">Growth chart</h4>
+          <p class="text-xs text-slate-400">Today's money. The same numbers are under Year by year.</p>
+          <div class="mt-2 h-80"><canvas id="spChart" role="img" aria-label="Savings in the bad, middle and good case; the same numbers are under Year by year"></canvas></div>
+        </div>
       </section>
 
       <!-- ISK, KF or depå: filled by js/account-compare.js -->
@@ -2514,7 +2595,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
     <!-- VIEW 7: DATA HEALTH -->
     <div id="view-health" class="hidden space-y-6">
       <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
-        <h2 class="text-lg font-bold text-white">Data Health</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-lg font-bold text-white">Data Health</h2><button type="button" onclick="switchTab('overview')" class="text-xs font-semibold text-cyan-300 hover:underline">Back to the Overview</button></div>
         <p class="mt-1 text-xs text-slate-400">Checks how fresh and complete the numbers behind every ranking are. Fix the red items first, because a wrong or missing input makes a score misleading.</p>
         <div id="dhSummary" class="mt-4"></div>
       </section>
@@ -2607,7 +2688,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           <div class="flex flex-col gap-3 border-b border-slate-800 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <h3 class="text-base font-bold text-white">Comparison Matrix</h3>
+                <h4 class="text-base font-bold text-white">Comparison Matrix</h4>
                 <span id="compareSummaryBadge" class="whitespace-nowrap rounded-lg bg-cyan-500/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-300">4 securities selected</span>
               </div>
               <p class="mt-0.5 text-xs text-slate-400">Set individual weight (%) per security inside the matrix • Green ★ highlights best metric per row</p>
@@ -2637,7 +2718,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         <!-- Visual Chart & Key Takeaways -->
         <div class="flex flex-col gap-6 xl:col-span-4">
           <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
-            <h3 class="text-sm font-bold text-white">Yield and return, % a year</h3>
+            <h4 class="text-sm font-bold text-white">Yield and return, % a year</h4>
             <p class="mb-3 text-xs text-slate-400">Dividend yield, return over the last 12 months, and the 5-year return as a yearly average. Past returns do not predict future ones.</p>
             <div class="relative h-[250px] w-full">
               <canvas id="quickCompareChart"></canvas>
@@ -2647,7 +2728,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
             <div class="flex items-center justify-between gap-2">
               <div>
-                <h3 class="text-sm font-bold text-white">Advisor Quick Takeaways</h3>
+                <h4 class="text-sm font-bold text-white">Advisor Quick Takeaways</h4>
                 <p class="text-[11px] text-slate-400">Category champions, risk alerts & basket verdict</p>
               </div>
               <span class="whitespace-nowrap rounded-lg bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">Auto-Verdict</span>
@@ -2696,7 +2777,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           </div>
           <div class="flex flex-col justify-between rounded-2xl border border-slate-800/80 bg-slate-950/60 p-4 xl:col-span-6">
             <div class="mb-3">
-              <h3 id="histChartTitle" class="text-sm font-bold text-white">Return Profile by Timeframe (1M → 5Y)</h3>
+              <h4 id="histChartTitle" class="text-sm font-bold text-white">Return Profile by Timeframe (1M → 5Y)</h4>
               <p id="histChartSubtitle" class="text-xs text-slate-400">Shows cumulative percentage return through today for selected securities</p>
             </div>
             <div class="relative h-[280px] w-full">
@@ -2863,6 +2944,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
   <script src="js/news.js"></script>
   <script src="js/price-alerts.js"></script>
   <script src="js/overview.js"></script>
+  <script src="js/subtabs.js"></script>
   <script src="js/lang-sv.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/tour.js"></script>

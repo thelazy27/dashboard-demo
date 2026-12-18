@@ -10,8 +10,15 @@
         }
       });
 
+      // A main tab can hold several views (data-group on its button): Find investments holds Stocks, Funds, ETFs
+      // and Winner Finder, Plan & simulate holds Watchlists & Simulator and the 60/40 Builder. A row of buttons
+      // (.tab-group-bar, data-for) above the views picks one.
+      document.querySelectorAll(".tab-group-bar").forEach(bar => {
+        bar.classList.toggle("hidden", !bar.dataset.for.split(" ").includes(tabName));
+        bar.querySelectorAll("[data-find]").forEach(b => b.setAttribute("aria-current", String(b.dataset.find === tabName)));
+      });
       document.querySelectorAll(".main-tab-btn").forEach(btn => {
-        if (btn.dataset.tab === tabName) {
+        if (btn.dataset.tab === tabName || (btn.dataset.group || "").split(" ").includes(tabName)) {
           btn.setAttribute("aria-current", "page"); // styled in css/dashboard.css
           btn.scrollIntoView({ block: "nearest", inline: "nearest" });
         } else btn.removeAttribute("aria-current");

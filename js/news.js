@@ -107,6 +107,7 @@
     };
     window.nwShowMine = () => {
       nwState.show = "mine"; nwState.word = null; renderNews();
+      if (typeof subtabOpen === "function") subtabOpen("newsPanel");
       document.getElementById("newsList").closest("section").scrollIntoView({ behavior: "smooth", block: "start" });
     };
 

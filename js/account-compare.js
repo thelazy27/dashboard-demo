@@ -118,7 +118,7 @@
           '<p class="mt-1 text-xs text-slate-400">The same saving in three Swedish account types, and what is left for you after tax. An estimate with fixed returns and the ' + AC_RULES.year + ' tax rules, not financial advice.</p></div>' +
           '<div class="flex gap-2"><button type="button" onclick="acFromPlan()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Use the savings plan numbers</button>' +
           '<button type="button" onclick="acReset()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Reset</button></div></div>' +
-        '<h3 class="mt-4 text-sm font-bold text-white">Your saving</h3>' +
+        '<h4 class="mt-4 text-sm font-bold text-white">Your saving</h4>' +
         '<div class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">' +
           acField("start", "Starting amount (" + cur + ")", 1000) + acField("monthly", "Saved each month (" + cur + ")", 100) + acField("years", "Years", 1) +
           acField("other", "Already on other ISK or KF (" + cur + ")", 10000, acHelp("Other ISK or KF", "The tax-free amount is shared by all your ISK and KF accounts together. If you already have money on another ISK or KF, it uses up part of the tax-free amount, so enter it here.")) +
@@ -131,7 +131,7 @@
             '<option value="funds">Funds or ETFs</option><option value="stocks">Single stocks</option></select></label>' +
           acField("div", "Of the return, dividends (% a year)", 0.1, acHelp("Dividends", "Only matters for the depå, where dividends are taxed at 30% the year they are paid. Most index funds pay no dividends (put 0); Swedish dividend stocks often pay 2 to 4%.")) +
         '</div>' +
-        '<h3 class="mt-5 text-sm font-bold text-white">Tax rules (' + AC_RULES.year + ', change in settings.js or here)</h3>' +
+        '<h4 class="mt-5 text-sm font-bold text-white">Tax rules (' + AC_RULES.year + ', change in settings.js or here)</h4>' +
         '<div class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">' +
           acField("rate", "ISK and KF tax (% of the capital base a year)", 0.001) + acField("free", "Tax-free amount (SEK)", 10000) +
           acField("gains", "Depå: tax on gains and dividends (%)", 1) + acField("fundInc", "Depå: standard income on funds (%)", 0.1) +
@@ -140,9 +140,9 @@
           'The first ' + formatInt(AC_RULES.taxFree) + ' SEK is tax free per person. Depå: 30% of what you earn, but only when you sell or get a dividend. The ISK and KF rate changes every year with interest rates; this keeps the ' + AC_RULES.year + ' rate for every year.</p>' +
         '<div id="acCards" class="kpi-row mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>' +
         '<p id="acVerdict" class="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-sm text-slate-200"></p>' +
-        '<h3 class="mt-5 text-sm font-bold text-white">Year by year (' + cur + ', future money, after tax)</h3>' +
+        '<h4 class="mt-5 text-sm font-bold text-white">Year by year (' + cur + ', future money, after tax)</h4>' +
         '<div id="acTable" class="table-scroll mt-2 max-h-96 overflow-auto"></div>' +
-        '<h3 class="mt-5 text-sm font-bold text-white">How each account is taxed</h3>' +
+        '<h4 class="mt-5 text-sm font-bold text-white">How each account is taxed</h4>' +
         '<ul class="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-400">' +
           '<li><b class="text-slate-200">ISK (investeringssparkonto):</b> a small tax every year on what the account is worth (the average of the four quarters plus what you put in), not on what you earn. Selling, buying and dividends are tax free, and you declare nothing. A loss cannot be deducted.</li>' +
           '<li><b class="text-slate-200">KF (kapitalförsäkring):</b> the same yearly tax as ISK, but on the value on 1 January plus what you put in during the year (the second half year counts half). The bank pays the tax for you. You can name who gets the money if you die. Foreign dividend tax can often not be won back.</li>' +

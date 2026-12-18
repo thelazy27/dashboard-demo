@@ -138,6 +138,10 @@
         if (h.ageState === "stale") add(4, "warn", a.name + " has old data", "Last updated " + formatNum(h.age, 0) + " days ago.", "switchTab('health')");
         h.warns.forEach(x => add(5, "warn", a.name, x[1] + ".", open(a)));
       });
+      // Backup reminder: the backup card is behind the header's Backup button, so say so here
+      let lastBk = null; try { lastBk = localStorage.getItem(STORAGE_LAST_BACKUP_KEY); } catch (e) {}
+      if (rows.length && (!lastBk || (Date.now() - new Date(lastBk).getTime()) / 864e5 > 30))
+        add(6, "warn", "No backup file in the last 30 days", "Your holdings and history are only saved in this browser. Press Backup at the top to save a file.", "document.getElementById('bkDialog').showModal()");
       const news = newsAboutHoldings(all);
       if (news.length) add(2, "warn", news.length + (news.length === 1 ? " news headline mentions" : " news headlines mention") + " your holdings",
         [...new Set(news.flatMap(x => x.mine.map(a => a.name)))].slice(0, 4).join(", ") + ". Read them in News below.", "nwShowMine()");
@@ -167,7 +171,7 @@
         '<span class="mx-1 w-px self-stretch bg-slate-700"></span>' + OV_PERIODS.map(([p, l]) => ovPill(p === k, l, "ovSet('period','" + p + "')")).join("");
       const list = (mine ? rows.filter(r => r.qty > 0).map(r => r.asset) : all).filter(a => wn(a.raw[k]) !== null).sort((a, b) => b.raw[k] - a.raw[k]);
       const max = Math.max(0.01, ...list.map(a => Math.abs(a.raw[k])));
-      const col = (title, items, none) => '<div class="min-w-0"><h3 class="mb-2 text-xs font-semibold text-slate-400">' + title + '</h3>' + (items.length ? '<div class="space-y-2.5">' + items.map(a =>
+      const col = (title, items, none) => '<div class="min-w-0"><h4 class="mb-2 text-xs font-semibold text-slate-400">' + title + '</h4>' + (items.length ? '<div class="space-y-2.5">' + items.map(a =>
         '<div class="text-xs"><div class="flex items-center justify-between gap-2"><span class="min-w-0">' + ovName(a) + '</span><span class="shrink-0 font-mono font-semibold ' + getPctColorClass(a.raw[k]) + '">' + formatPct(a.raw[k]) + '</span></div>' +
         '<div class="mt-1 h-1 rounded bg-slate-800"><div class="h-1 rounded ' + (a.raw[k] > 0 ? "bg-emerald-400" : "bg-rose-400") + '" style="width:' + Math.max(2, Math.abs(a.raw[k]) / max * 100).toFixed(0) + '%"></div></div></div>').join("") + '</div>' : '<p class="text-xs text-slate-500">' + none + '</p>') + '</div>';
       document.getElementById("ovMovers").innerHTML = list.length

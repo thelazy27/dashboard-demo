@@ -180,7 +180,7 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <span class="text-[11px] font-medium text-amber-400">${e.category} • ${e.currency}</span>
-                <h3 class="text-sm font-bold text-white">${e.name}</h3>
+                <h4 class="text-sm font-bold text-white">${e.name}</h4>
               </div>
               <button type="button" onclick="toggleEtfCompare(${e.id})" class="rounded-lg bg-slate-800 px-2 py-0.5 text-xs text-slate-400 hover:bg-rose-500/20 hover:text-rose-300">✕</button>
             </div>
