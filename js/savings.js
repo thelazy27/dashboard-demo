@@ -232,6 +232,7 @@
         " Real returns go up and down from year to year; this is a smooth estimate, not a forecast.";
       spDraw(runs, p);
       if (typeof gtRender === "function") gtRender(); // the goal tracker uses the same monthly saving and returns
+      if (typeof renderFire === "function") renderFire(); // so does "When can I stop working?"
     }
 
     function spDraw(runs, p) {

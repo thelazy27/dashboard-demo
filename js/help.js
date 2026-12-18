@@ -90,6 +90,7 @@
       matchAndBadge("#view-funds span", "Tracked Funds", "Tracked Mutual Funds", "Broad index, active, Swedish, global, emerging market, and small-cap mutual funds.");
       matchAndBadge("#view-funds span", "Avg. Total Fee", "Total Ongoing Fund Fee", "Annual management + transaction fee (Total avgift) deducted automatically from fund NAV.");
       matchAndBadge("#view-funds span", "Avg. Sharpe Ratio", "Sharpe Ratio", "Risk-adjusted return above the risk-free rate. Above 1.0 is generally considered strong.");
+      matchAndBadge("#view-funds h4", "Fund score:", "Fund score", "A score from 0 to 100 that adds up four things: the yearly fee (35%), the Sharpe ratio, which is the return per unit of risk (35%), the risk level 1-7 (15%) and how many years of history the fund has (15%). It helps you sort a long list, but it cannot see the future: a fund with a high score can still fall. Compare funds of the same kind, and check the fund's own fact sheet before you buy. A tool, not financial advice.");
       matchAndBadge("#view-funds h2, #view-funds h4", "Total Fee (%) vs. 5-Year Return", "Fee Drag vs. 5Y Performance", "Compares ongoing annual fees against 5-year cumulative return.");
 
       // View 3: ETFs
@@ -115,6 +116,7 @@
       matchAndBadge("#view-holdings h2", "Allocation Breakdown by Asset Class", "Asset Class Distribution", "Shows how your actual capital is split between Stocks, Mutual Funds, and ETFs.");
       matchAndBadge("#view-holdings h2", "Projected 12-Month Dividend Calendar", "12-Month Dividend Calendar", "Spreads each holding's yearly dividend over the months it usually pays, starting with this month. The months come from the payments in the past year, or the company's usual schedule. Amounts are before tax and in " + HOME_CUR + ".");
       matchAndBadge("#view-holdings h3", "Your passive income", "Passive income", "Passive income is money your savings pay you without selling anything, here dividends. 'So far' uses the holdings the dashboard saved at the end of each month, valued at today's dividends, so it shows the growth that comes from buying more. 'Where it could go' adds your monthly saving, a yearly dividend raise and, if ticked, reinvested dividends. Change the numbers to see what matters most. An estimate, not financial advice.");
+      matchAndBadge("#view-savings h4", "When can I stop working?", "When can I stop working?", "Your number is the amount that could pay for your spending for the rest of your life. With the 4% rule you take out 4% of it the first year, then the same amount plus inflation each year; that needs about 25 times a year's spending. The year comes from your savings plan: monthly saving, returns, fees, ISK tax and inflation.");
       matchAndBadge("#view-holdings h2", "Quick Holdings Picker", "Quick Watchlist Holdings Picker", "Check any Stock, Fund, or ETF you hold and enter your exact share/unit count inline.");
 
       const cpColTips = {

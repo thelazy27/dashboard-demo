@@ -16,7 +16,7 @@
       const body = { type: BK_TYPE, v: 1, savedAt: new Date().toLocaleString("sv-SE").slice(0, 16),
         names: Object.fromEntries(Object.entries(names).filter(([uid]) => used.has(Number(uid)))), // ids can change, names do not
         holdings: { items: holdingsState.items, usdSek: holdingsState.usdSek, eurSek: holdingsState.eurSek, fxManual: holdingsState.fxManual },
-        lab: labState, history, buyNext: { monthly: bnState.monthly }, rebalance: { amount: rbState.amount, targets: rbState.targets }, market: bkRead(STORAGE_DATA_KEY), sheets: bkRead(STORAGE_SHEETS_KEY), autoRefresh: rf.minutes, savings: spState, goal: gtState, buffer: bfState, language: bkRead(STORAGE_LANGUAGE_KEY), tour: bkRead(STORAGE_TOUR_KEY), accountCompare: acState, benchmark: pfState, trades: tdState, taxReport: txState, accounts: axState, newsKeywords: nwSavedWords(), priceAlerts: paState, feeCalc: fcState, monthReminder: rmState, tradeImport: tiState, setup: bkRead(STORAGE_SETUP_KEY) };
+        lab: labState, history, buyNext: { monthly: bnState.monthly }, rebalance: { amount: rbState.amount, targets: rbState.targets }, market: bkRead(STORAGE_DATA_KEY), sheets: bkRead(STORAGE_SHEETS_KEY), autoRefresh: rf.minutes, savings: spState, goal: gtState, buffer: bfState, fire: fiState, language: bkRead(STORAGE_LANGUAGE_KEY), tour: bkRead(STORAGE_TOUR_KEY), accountCompare: acState, benchmark: pfState, trades: tdState, taxReport: txState, accounts: axState, newsKeywords: nwSavedWords(), priceAlerts: paState, feeCalc: fcState, monthReminder: rmState, tradeImport: tiState, setup: bkRead(STORAGE_SETUP_KEY) };
       const url = URL.createObjectURL(new Blob([JSON.stringify(body)], { type: "application/json" }));
       const a = document.createElement("a");
       a.href = url; a.download = "dashboard_backup_" + labToday() + ".json"; a.click();
@@ -72,6 +72,7 @@
         [STORAGE_SAVINGS_KEY]: d.savings ? spClean(d.savings) : null,
         [STORAGE_GOAL_KEY]: d.goal ? gtClean(d.goal) : null,
         [STORAGE_BUFFER_KEY]: d.buffer ? bfClean(d.buffer) : null,
+        [STORAGE_FIRE_KEY]: d.fire ? fiClean(d.fire) : null,
         ...(i18nClean(d.language) ? { [STORAGE_LANGUAGE_KEY]: i18nClean(d.language) } : {}),
         ...(d.tour && d.tour.seen ? { [STORAGE_TOUR_KEY]: { seen: true } } : {}),
         [STORAGE_ACCOUNT_COMPARE_KEY]: d.accountCompare ? acClean(d.accountCompare) : null,

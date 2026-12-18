@@ -1338,6 +1338,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
               <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold text-slate-400">
                 <th class="sticky left-0 z-20 bg-slate-950 px-3 py-3.5 text-center">Compare</th>
                 <th data-fsort="name" class="fund-sort-th sticky left-12 z-20 cursor-pointer bg-slate-950 px-3 py-3.5 hover:text-cyan-300">Fund Name ↕</th>
+                <th data-fsort="score" class="fund-sort-th cursor-pointer px-3 py-3.5 text-center hover:text-cyan-300" title="Fund score from 0 to 100: fee, Sharpe, risk and history. See Fund score below the list.">Score ↕</th>
                 <th data-fsort="category" class="fund-sort-th cursor-pointer px-3 py-3.5 hover:text-cyan-300">Category ↕</th>
                 <th data-fsort="nav" class="fund-sort-th cursor-pointer px-3 py-3.5 text-right hover:text-cyan-300">NAV (SEK) ↕</th>
                 <th data-fsort="fee" class="fund-sort-th cursor-pointer px-3 py-3.5 text-right hover:text-cyan-300">Total Fee ↕</th>
@@ -1364,10 +1365,42 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
       <section id="fundMoreGroup" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
         <h2 class="text-base font-bold text-white">Side by side and charts</h2>
         <div class="subtabs mt-3" role="tablist" aria-label="Side by side and charts">
+          <button type="button" role="tab" data-subtab="fundScorePanel">Fund score</button>
           <button type="button" role="tab" data-subtab="fundSidePanel">Side by side</button>
           <button type="button" role="tab" data-subtab="fundChart1Panel">Top returns</button>
           <button type="button" role="tab" data-subtab="fundChart2Panel">Fee vs return</button>
           <button type="button" role="tab" data-subtab="fundFeePanel">Fee calculator</button>
+        </div>
+        <!-- Fund score: fee, Sharpe, risk and history in one number, and funds that overlap (js/fund-score.js) -->
+        <div id="fundScorePanel" class="subtab-panel mt-4">
+          <h4 class="text-sm font-bold text-white">Fund score: fee, Sharpe, risk and history in one number</h4>
+          <p class="mt-1 text-xs text-slate-400">Each fund gets points from 0 to 100 for four things, and the score adds them up. A high score means a fund is cheap, has paid well for the swings it had, is not extra risky and has a long track record. Funds marked "Pick one" own much the same companies as a fund with a higher score, so owning both adds little spread. The list follows the filters above the fund list. A way to sort and compare, not financial advice: past returns do not promise future ones.</p>
+          <div class="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3"><div class="font-semibold text-cyan-300">Fee (35%)</div><div class="mt-0.5 text-slate-400">0% a year gives 100 points, 1.5% or more gives 0. The fee is the one cost you know for sure.</div></div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3"><div class="font-semibold text-emerald-300">Sharpe (35%)</div><div class="mt-0.5 text-slate-400">Return per unit of risk over the last years. 1.2 or more gives 100 points, 0.3 or less gives 0. No Sharpe yet gives 30.</div></div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3"><div class="font-semibold text-violet-300">Risk (15%)</div><div class="mt-0.5 text-slate-400">The risk level from 1 to 7 on the fund's fact sheet. 3 or lower gives 100 points, 7 gives 0.</div></div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3"><div class="font-semibold text-amber-300">History (15%)</div><div class="mt-0.5 text-slate-400">How long the fund has been tested: 5 years or more gives 100 points, 3 years 60, 1 year 25.</div></div>
+          </div>
+          <div class="mt-4 text-xs font-semibold text-white">Best score in each kind of fund</div>
+          <div id="fsBest" class="kpi-row mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"></div>
+          <div class="table-scroll mt-4 max-h-[560px] overflow-auto rounded-xl border border-slate-800">
+            <table class="w-full text-left text-xs">
+              <thead class="sticky top-0 z-10 bg-slate-950 text-slate-400">
+                <tr>
+                  <th class="px-3 py-2">#</th>
+                  <th class="px-3 py-2">Fund</th>
+                  <th class="px-3 py-2 text-center">Score</th>
+                  <th class="px-3 py-2 text-right">Fee points</th>
+                  <th class="px-3 py-2 text-right">Sharpe points</th>
+                  <th class="px-3 py-2 text-right">Risk points</th>
+                  <th class="px-3 py-2 text-right">History points</th>
+                  <th class="px-3 py-2">Overlap</th>
+                </tr>
+              </thead>
+              <tbody id="fsBody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+          <p class="mt-3 text-xs text-slate-400">Compare scores within the same kind of fund. Interest and mixed funds swing less, so they often get a high Sharpe and risk score, but they also grow less over many years than stock funds. A common way to build a savings portfolio is one cheap global index fund as the base, and then perhaps a little Sweden or emerging markets in a fund that does not overlap it. Overlap is judged from the region in the names and, where the updater has fetched them, the funds' ten biggest holdings.</p>
         </div>
         <div id="fundSidePanel" class="subtab-panel mt-4">
         <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -2528,9 +2561,15 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
     <!-- VIEW: SAVINGS PLAN -->
     <div id="view-savings" class="hidden space-y-6">
       <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <h2 class="text-lg font-bold text-white">Goal tracker</h2>
+        <div class="subtabs mt-3" role="tablist" aria-label="Goal tracker">
+          <button type="button" role="tab" data-subtab="gtPanel">A savings goal</button>
+          <button type="button" role="tab" data-subtab="fiPanel">When can I stop working?</button>
+        </div>
+        <div id="gtPanel" class="subtab-panel mt-3">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 class="text-lg font-bold text-white">Goal tracker</h2>
+            <h4 class="text-sm font-bold text-white">A savings goal</h4>
             <p class="mt-1 text-xs text-slate-400">Set a goal, such as 1 000 000 by 2035, and see if your monthly saving gets you there. It uses the monthly saving, returns, fees, tax and inflation from the plan below. Saved in this browser.</p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -2561,6 +2600,30 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         <h4 class="mt-5 text-sm font-bold text-white">Ahead of or behind plan</h4>
         <div id="gtTrack" class="mt-2"></div>
         <p class="mt-3 text-xs text-slate-400">A smooth estimate, not a forecast or financial advice. Real returns vary a lot from year to year.</p>
+        </div>
+        <!-- When can I stop working? (FIRE, the 4% rule): js/fire.js -->
+        <div id="fiPanel" class="subtab-panel mt-3">
+          <h4 class="text-sm font-bold text-white">When can I stop working?</h4>
+          <p class="mt-1 text-xs text-slate-400">Find the amount your savings must reach so you could live on them, and the year your savings plan gets you there. Also called FIRE: financial independence, retire early. Saved in this browser.</p>
+          <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label class="text-xs text-slate-400">What you spend in a month (<span class="cur">SEK</span>, today's money)
+              <input data-fi="spend" type="number" min="0" step="500" inputmode="numeric" oninput="fiInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+            <label class="text-xs text-slate-400">Other income a month after you stop (<span class="cur">SEK</span>)
+              <input data-fi="other" type="number" min="0" step="500" inputmode="numeric" oninput="fiInput(this)" placeholder="0" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+            <label class="text-xs text-slate-400">Take out each year (%) <span class="help-q-badge" tabindex="0" data-helptitle="Withdrawal rate" data-helptext="How much of your savings you take out to live on in the first year. After that you take out the same amount plus inflation each year. 4% is the well-known rule of thumb for 30 years; 3 to 3.5% is safer if the money must last longer.">?</span>
+              <input data-fi="rate" type="number" min="1" max="10" step="0.1" inputmode="decimal" oninput="fiInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+            <label class="text-xs text-slate-400">Your age now (optional)
+              <input data-fi="age" type="number" min="0" max="100" step="1" inputmode="numeric" oninput="fiInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
+            <label class="text-xs text-slate-400 sm:col-span-2">Start from
+              <select data-fi="source" onchange="fiInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none">
+                <option value="portfolio">My portfolio value (My Portfolio tab)</option>
+                <option value="plan">The savings plan's starting amount</option>
+              </select></label>
+          </div>
+          <p id="fiSpendNote" class="mt-1 text-xs text-slate-400"></p>
+          <label id="fiTaxWrap" class="mt-3 flex items-center gap-2 text-sm text-slate-200"><input data-fi="iskTax" type="checkbox" onchange="fiInput(this)" class="h-4 w-4 accent-cyan-500"> Pay the ISK tax out of the savings too</label>
+          <div id="fiBody" class="mt-4"></div>
+        </div>
       </section>
 
       <!-- Monthly report: saving, market change, dividends and goal progress for one month (js/monthly-report.js) -->
@@ -3007,6 +3070,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
   <script src="js/advisor.js"></script>
   <script src="js/portfolio-health.js"></script>
   <script src="js/fund-overlap.js"></script>
+  <script src="js/fund-score.js"></script>
   <script src="js/currency-exposure.js"></script>
   <script src="js/buy-next.js"></script>
   <script src="js/rebalance.js"></script>
@@ -3027,6 +3091,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
   <script src="js/monthly-report.js"></script>
   <script src="js/month-reminder.js"></script>
   <script src="js/buffer.js"></script>
+  <script src="js/fire.js"></script>
   <script src="js/account-compare.js"></script>
   <script src="js/setup-wizard.js"></script>
   <script src="js/backup.js"></script>

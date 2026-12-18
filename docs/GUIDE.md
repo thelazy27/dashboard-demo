@@ -96,6 +96,10 @@ colour per year.
 ## Step 6. Compare fund fees
 
 Go to **Find investments**, then **Funds**, scroll to **Side by side and charts** and pick
+**Fund score**. The first part under the fund list gives each fund a score from 0 to 100 from its fee,
+Sharpe ratio, risk level and how many years of history it has, and marks "Pick one" when a fund overlaps a
+higher-scored fund of the same kind. The fund list also has a Score column you can sort by.
+
 **Fee calculator**. Enter your amount and monthly saving to see what each fund's fee costs you in
 money over 10 and 20 years, and which cheaper fund of the same kind there is.
 

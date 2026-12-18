@@ -20,9 +20,11 @@
     function getSortedFunds(list) {
       const key = fundState.sortKey;
       const dir = fundState.sortDir === "asc" ? 1 : -1;
+      // "score" is worked out by fund-score.js, the rest are fields of the fund.
+      const val = f => key === "score" ? (typeof fsScore === "function" ? fsScore(f) : null) : f[key];
       return [...list].sort((a, b) => {
-        const va = a[key];
-        const vb = b[key];
+        const va = val(a);
+        const vb = val(b);
         if (va === null || va === undefined) return 1;
         if (vb === null || vb === undefined) return -1;
         if (typeof va === "string") return va.localeCompare(vb) * dir;
@@ -214,6 +216,7 @@
               ${f.name}
               ${f.holding ? '<span class="ml-1.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">OWNED</span>' : ''}
             </td>
+            <td class="whitespace-nowrap px-3 py-3 text-center">${typeof fsBadge === "function" ? fsBadge(fsScore(f)) : '—'}</td>
             <td class="whitespace-nowrap px-3 py-3 text-slate-400">${f.category}</td>
             <td class="whitespace-nowrap px-3 py-3 text-right font-mono text-slate-200">${f.nav !== null ? formatNum(f.nav, 2) : '—'}</td>
             <td class="whitespace-nowrap px-3 py-3 text-right font-mono font-bold ${f.fee <= 0.30 ? 'text-cyan-400' : 'text-slate-200'}">${formatNum(f.fee, 2)}%</td>
@@ -241,4 +244,5 @@
       renderFundComparisonGrid();
       renderFundsTable(sorted);
       if (typeof renderFeeCalc === "function") renderFeeCalc();
+      if (typeof renderFundScore === "function") renderFundScore();
     }

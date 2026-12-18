@@ -32,6 +32,7 @@
       Object.assign(bfState, bfClean(bfState));
       try { localStorage.setItem(STORAGE_BUFFER_KEY, JSON.stringify(bfState)); } catch (e) {}
       renderBuffer(true);
+      if (typeof renderFire === "function") renderFire(); // its monthly costs start from these
     };
 
     // Months until the buffer reaches the target with a monthly amount, or null.
