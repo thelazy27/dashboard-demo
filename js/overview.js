@@ -204,6 +204,7 @@
       ovRenderSearch();
       ovRenderDetail(all, new Set(holdingsState.items.map(h => h.uid)));
       ovRenderCards(held, total, months);
+      msRender();
       renderHistory();
       ovRenderAlerts(ovAlerts(all, held, total, watch));
       rbAlertRender();

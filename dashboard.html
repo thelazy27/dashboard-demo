@@ -843,6 +843,12 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
       </div>
       <section id="ovDetail" class="hidden rounded-2xl border border-cyan-500/40 bg-slate-900/75 p-4 sm:p-5"></section>
       <div id="ovCards" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
+      <!-- Your money steps: emergency fund, savings goal and "When can I stop working?" together (js/money-steps.js) -->
+      <section id="msPanel" class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <h2 class="text-base font-bold text-white">Your money steps <span class="help-q-badge" tabindex="0" data-helptitle="A common order" data-helptext="Many people save in this order. First a cash buffer of a few months of costs, so a surprise bill never forces you to sell investments. Then a savings goal, such as a home or a round amount. Then the long goal: enough saved to live on, so work becomes a choice. The next step is the first one that is not set up or not done yet. A rule of thumb, not financial advice.">?</span></h2>
+        <p class="mt-1 text-xs text-slate-400">Your emergency fund, savings goal and the day you could stop working, in a common order: buffer first, then goals, then financial independence. A rule of thumb, not financial advice. Kept in this browser.</p>
+        <div id="msBody" class="mt-3"></div>
+      </section>
       <!-- Your portfolio over time: value (js/history.js) and return vs an index (js/performance.js), one at a time (js/subtabs.js) -->
       <section id="ovTimeGroup" class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
         <h2 class="text-base font-bold text-white">Your portfolio over time</h2>
@@ -3148,6 +3154,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
   <script src="js/csv-export.js"></script>
   <script src="js/news.js"></script>
   <script src="js/price-alerts.js"></script>
+  <script src="js/money-steps.js"></script>
   <script src="js/overview.js"></script>
   <script src="js/subtabs.js"></script>
   <script src="js/lang-sv.js"></script>

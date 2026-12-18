@@ -4,6 +4,11 @@
     // add a line "English text": "Svensk text". Keep numbers, names and code out of it.
     // =========================================================================
     var LANG_SV = {
+      // Overview: Your money steps (js/money-steps.js)
+      "Your money steps": "Dina ekonomiska steg",
+      "A common order": "En vanlig ordning",
+      "Many people save in this order. First a cash buffer of a few months of costs, so a surprise bill never forces you to sell investments. Then a savings goal, such as a home or a round amount. Then the long goal: enough saved to live on, so work becomes a choice. The next step is the first one that is not set up or not done yet. A rule of thumb, not financial advice.": "Många sparar i den här ordningen. Först en buffert på några månaders kostnader, så att en oväntad räkning aldrig tvingar dig att sälja investeringar. Sedan ett sparmål, till exempel en bostad eller ett jämnt belopp. Sedan det långa målet: tillräckligt sparat för att leva på, så att jobbet blir ett val. Nästa steg är det första som inte är upplagt eller klart än. En tumregel, inte finansiell rådgivning.",
+      "Your emergency fund, savings goal and the day you could stop working, in a common order: buffer first, then goals, then financial independence. A rule of thumb, not financial advice. Kept in this browser.": "Din buffert, ditt sparmål och dagen du kan sluta jobba, i en vanlig ordning: bufferten först, sedan målen, sedan ekonomiskt oberoende. En tumregel, inte finansiell rådgivning. Sparas i den här webbläsaren.",
       // My Portfolio: currency without an exchange rate (js/holdings.js)
       "There is no exchange rate for this currency, so these holdings are counted as if one unit were worth 1 SEK, and the totals can be far off. Run a price update, or ask for the currency to be added to the updater.": "Det finns ingen växelkurs för den här valutan, så innehaven räknas som om en enhet var värd 1 kr, och summorna kan bli helt fel. Kör en prisuppdatering, eller be om att valutan läggs till i uppdateraren.",
       // My Portfolio groups (js/subtabs.js)

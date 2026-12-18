@@ -15,7 +15,7 @@
       if (q.has("demo")) return q.get("demo") !== "0";
       return /\.github\.io$/i.test(location.hostname);
     })();
-    const DEMO_VERSION = 2; // raise this when the sample data below changes, so old demo copies are replaced
+    const DEMO_VERSION = 3; // raise this when the sample data below changes, so old demo copies are replaced
 
     if (DEMO_MODE) {
       // The demo already has holdings, so the first-run setup wizard stays closed.
@@ -34,7 +34,7 @@
       catch (e) { console.warn("Could not set up the demo data:", e); }
     }
 
-    // Writes the sample portfolio, watchlist, history, dividends, savings plan and goal.
+    // Writes the sample portfolio, watchlist, history, dividends, savings plan, goal and emergency fund.
     function demoSeed() {
       const d = window.DASHBOARD_DATA;
       const rows = d && Array.isArray(d.stocks) ? [d.stocks, d.funds, d.etfs] : [STOCKS_DATA, FUNDS_DATA, ETFS_DATA];
@@ -102,6 +102,7 @@
       put("dashboard_buy_next_v1", { monthly: 3000 });
       put("dashboard_savings_plan_v1", { start: Math.round(value / 1000) * 1000, monthly: 3000, years: 15, goal: 1000000 });
       put("dashboard_goal_tracker_v1", { name: "1 million", amount: 1000000, year: today.getFullYear() + 12, source: "portfolio", start: value > 0 ? { d: ago(6), v: Math.round(value * 0.88), monthly: 3000 } : null });
+      put("dashboard_buffer_v1", { expenses: 18000, cash: 30000, months: 3, toBuffer: 2000, updated: iso(today) });
       localStorage.setItem("dashboard_demo_seeded", String(DEMO_VERSION));
     }
 
