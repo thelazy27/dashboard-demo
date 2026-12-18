@@ -17,6 +17,8 @@ Usage:
     python dashboard_insights.py --update         # run the updater first
     python dashboard_insights.py --html my.html --notify   # push alerts via ntfy.sh
                                                     (set env NTFY_TOPIC=your-secret-topic)
+    Anyone who knows an ntfy.sh topic name can read it, and the alerts name your holdings:
+    use a long random topic, for example  py -c "import secrets; print(secrets.token_urlsafe(18))"
 
 Optional portfolio.json (overrides the holdings inside the HTML):
     {"holdings": [{"uid": 116, "name": "Investor A", "qty": 25}]}

@@ -165,7 +165,7 @@
           allocTbody.innerHTML = basketItems.map(r => `
             <tr class="hover:bg-slate-800/40">
               <td class="whitespace-nowrap px-3 py-2 font-semibold text-white">
-                ${r.asset.name}
+                ${dhEsc(r.asset.name)}
                 <span class="ml-1 text-[10px] font-normal text-slate-400">(${r.asset.assetType})</span>
               </td>
               <td class="whitespace-nowrap px-2 py-2">
@@ -252,7 +252,7 @@
                   <input type="checkbox" ${inBasket ? 'checked' : ''} onchange="togglePortfolioBasketItem(${a.uid})" class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-0" />
                 </td>
                 <td class="sticky left-12 z-10 whitespace-nowrap bg-slate-900/95 px-3 py-2.5 font-semibold text-white">
-                  ${a.assetType === 'Stock' && isUsStock(a.raw) ? '<span class="tag-us">US</span> ' : ''}${a.name}
+                  ${a.assetType === 'Stock' && isUsStock(a.raw) ? '<span class="tag-us">US</span> ' : ''}${dhEsc(a.name)}
                   ${a.holding ? '<span class="ml-1.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">OWNED</span>' : ''}
                 </td>
                 <td class="whitespace-nowrap px-3 py-2.5 text-slate-300">${a.assetType}</td>
@@ -261,7 +261,7 @@
                     ? '<span class="rounded bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">Dividend (40%)</span>'
                     : '<span class="rounded bg-cyan-500/20 px-2 py-0.5 text-[11px] font-semibold text-cyan-300">Growth (60%)</span>'}
                 </td>
-                <td class="whitespace-nowrap px-3 py-2.5 text-slate-400">${a.category}</td>
+                <td class="whitespace-nowrap px-3 py-2.5 text-slate-400">${dhEsc(a.category)}</td>
                 <td class="whitespace-nowrap px-3 py-2.5 text-right font-mono">${yieldCol}</td>
                 <td class="whitespace-nowrap px-3 py-2.5 text-right font-mono text-slate-300">${peFeeCol}</td>
                 <td class="whitespace-nowrap px-3 py-2.5 text-right font-mono text-slate-300">${thirdMetricCol}</td>

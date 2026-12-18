@@ -1813,6 +1813,8 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
             Active positions: <span id="cpActiveTableCount" class="font-semibold text-white">8</span>
           </div>
         </div>
+        <!-- Shown when a holding's currency has no exchange rate (js/holdings.js, FX_MISSING) -->
+        <p id="cpFxMissing" class="mx-5 mt-3 hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-100"></p>
 
         <div class="overflow-x-auto">
           <table class="w-full border-collapse text-left text-xs">
@@ -2743,11 +2745,12 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           <div id="spTaxFields" class="grid flex-1 gap-3 sm:grid-cols-2 lg:max-w-xl">
           <label class="text-xs text-slate-400">ISK tax (% of the capital base a year)
             <input data-sp="taxRate" type="number" step="0.001" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
-          <label class="text-xs text-slate-400">Tax-free amount (SEK)
+          <label class="text-xs text-slate-400">Tax-free amount per person (SEK)
             <input data-sp="free" type="number" step="10000" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
           </div>
         </div>
         <p class="mt-2 text-xs text-slate-400">ISK 2027: 30% tax on a standard income of 3.88% (the government borrowing rate of 2.88% plus 1 point), which is 1.164% a year. The first 300 000 SEK is tax free per person, for all ISK and KF accounts together. The rate changes each year with the government borrowing rate.</p>
+        <p class="mt-1 text-xs text-slate-400">Planning for two? The tax-free amount is per person, so a couple only gets twice as much when the money is split between both people's own ISK or KF accounts. Then use 600 000 here; with everything in one person's name, keep 300 000.</p>
 
         <h4 class="mt-6 border-t border-slate-800 pt-5 text-sm font-bold text-white">Result</h4>
         <div class="kpi-row mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" id="spCards"></div>

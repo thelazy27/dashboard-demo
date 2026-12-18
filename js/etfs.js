@@ -179,8 +179,8 @@
           <div>
             <div class="flex items-start justify-between gap-2">
               <div>
-                <span class="text-[11px] font-medium text-amber-400">${e.category} • ${e.currency}</span>
-                <h4 class="text-sm font-bold text-white">${e.name}</h4>
+                <span class="text-[11px] font-medium text-amber-400">${dhEsc(e.category)} • ${e.currency}</span>
+                <h4 class="text-sm font-bold text-white">${dhEsc(e.name)}</h4>
               </div>
               <button type="button" onclick="toggleEtfCompare(${e.id})" class="rounded-lg bg-slate-800 px-2 py-0.5 text-xs text-slate-400 hover:bg-rose-500/20 hover:text-rose-300">✕</button>
             </div>
@@ -260,7 +260,7 @@
                 <input type="checkbox" ${checked} onchange="toggleEtfCompare(${e.id})" class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-0" />
               </td>
               <td class="sticky left-12 z-10 whitespace-nowrap bg-slate-900/95 px-3 py-3 font-semibold text-white">
-                ${e.name}
+                ${dhEsc(e.name)}
                 ${e.holding ? '<span class="ml-1.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">OWNED</span>' : ''}
               </td>
               <td class="whitespace-nowrap px-3 py-3 text-right font-mono font-bold text-white">${e.price !== null ? `${formatNum(e.price, dec)} ${e.currency}` : '—'}</td>
@@ -312,10 +312,10 @@
                 <input type="checkbox" ${checked} onchange="toggleEtfCompare(${e.id})" class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-0" />
               </td>
               <td class="sticky left-12 z-10 whitespace-nowrap bg-slate-900/95 px-3 py-3 font-semibold text-white">
-                ${e.name}
+                ${dhEsc(e.name)}
                 ${e.holding ? '<span class="ml-1.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">OWNED</span>' : ''}
               </td>
-              <td class="whitespace-nowrap px-3 py-3 text-slate-400">${e.category}</td>
+              <td class="whitespace-nowrap px-3 py-3 text-slate-400">${dhEsc(e.category)}</td>
               <td class="whitespace-nowrap px-3 py-3 text-slate-400">${etfMarket(e)}</td>
               <td class="whitespace-nowrap px-3 py-3 text-right font-mono font-bold ${e.divYield >= 3 ? 'text-emerald-400' : 'text-slate-300'}">${formatNum(e.divYield, 2)}%</td>
               <td class="whitespace-nowrap px-3 py-3 text-right font-mono text-slate-200">${e.price !== null ? `${formatNum(e.price, dec)} ${e.currency}` : '—'}</td>

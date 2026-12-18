@@ -435,7 +435,7 @@
             .join("");
           return `
             <tr>
-              <td class="whitespace-nowrap px-3 py-2 font-semibold text-white">${p.item.name} ${p.isNew ? '<span class="ml-1 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] text-emerald-300">NEW</span>' : ''}</td>
+              <td class="whitespace-nowrap px-3 py-2 font-semibold text-white">${dhEsc(p.item.name)} ${p.isNew ? '<span class="ml-1 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] text-emerald-300">NEW</span>' : ''}</td>
               <td class="whitespace-nowrap px-3 py-2 text-slate-400">${p.type}</td>
               <td class="px-3 py-2">${diffs}</td>
             </tr>

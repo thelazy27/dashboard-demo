@@ -171,8 +171,8 @@
             <div>
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <span class="text-[11px] font-medium text-cyan-400">${s.sector}</span>
-                  <h4 class="text-sm font-bold text-white">${s.country === 'US' ? '<span class="tag-us">US</span> ' : ''}${s.name}</h4>
+                  <span class="text-[11px] font-medium text-cyan-400">${dhEsc(s.sector)}</span>
+                  <h4 class="text-sm font-bold text-white">${s.country === 'US' ? '<span class="tag-us">US</span> ' : ''}${dhEsc(s.name)}</h4>
                 </div>
                 <button type="button" onclick="toggleStockCompare(${s.id})" class="rounded-lg bg-slate-800 px-2 py-0.5 text-xs text-slate-400 hover:bg-rose-500/20 hover:text-rose-300">✕</button>
               </div>
@@ -265,7 +265,7 @@
                 <input type="checkbox" ${checked} onchange="toggleStockCompare(${s.id})" class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-0" />
               </td>
               <td class="sticky left-12 z-10 whitespace-nowrap bg-slate-900/95 px-3 py-3 font-semibold text-white">
-                ${s.country === 'US' ? '<span class="tag-us">US</span> ' : ''}${s.name}
+                ${s.country === 'US' ? '<span class="tag-us">US</span> ' : ''}${dhEsc(s.name)}
                 ${s.holding ? '<span class="ml-1.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">OWNED</span>' : ''}
               </td>
               <td class="whitespace-nowrap px-3 py-3 text-right font-mono font-bold text-white">${s.price !== null ? `${formatNum(s.price, dec)} ${s.currency}` : '—'}</td>
@@ -310,10 +310,10 @@
                 <input type="checkbox" ${checked} onchange="toggleStockCompare(${s.id})" class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-0" />
               </td>
               <td class="sticky left-12 z-10 whitespace-nowrap bg-slate-900/95 px-3 py-3 font-semibold text-white">
-                ${s.country === 'US' ? '<span class="tag-us">US</span> ' : ''}${s.name}
+                ${s.country === 'US' ? '<span class="tag-us">US</span> ' : ''}${dhEsc(s.name)}
                 ${s.holding ? '<span class="ml-1.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">OWNED</span>' : ''}
               </td>
-              <td class="whitespace-nowrap px-3 py-3 text-slate-400">${s.sector}</td>
+              <td class="whitespace-nowrap px-3 py-3 text-slate-400">${dhEsc(s.sector)}</td>
               <td class="whitespace-nowrap px-3 py-3 text-right font-mono ${getPctColorClass(s.d1)}">${formatPct(s.d1)}</td>
               <td class="whitespace-nowrap px-3 py-3 text-right font-mono ${getPctColorClass(s.w1)}">${formatPct(s.w1)}</td>
               <td class="whitespace-nowrap px-3 py-3 text-right font-mono ${getPctColorClass(s.m1)}">${formatPct(s.m1)}</td>
@@ -355,10 +355,10 @@
                 <input type="checkbox" ${checked} onchange="toggleStockCompare(${s.id})" class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-0" />
               </td>
               <td class="sticky left-12 z-10 whitespace-nowrap bg-slate-900/95 px-3 py-3 font-semibold text-white">
-                ${s.country === 'US' ? '<span class="tag-us">US</span> ' : ''}${s.name}
+                ${s.country === 'US' ? '<span class="tag-us">US</span> ' : ''}${dhEsc(s.name)}
                 ${s.holding ? '<span class="ml-1.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">OWNED</span>' : ''}
               </td>
-              <td class="whitespace-nowrap px-3 py-3 text-slate-400">${s.sector}</td>
+              <td class="whitespace-nowrap px-3 py-3 text-slate-400">${dhEsc(s.sector)}</td>
               <td class="whitespace-nowrap px-3 py-3 text-right font-mono font-bold ${s.divYield >= 3 ? 'text-emerald-400' : 'text-slate-200'}">${formatNum(s.divYield, 2)}%</td>
               <td class="whitespace-nowrap px-3 py-3 text-right font-mono text-slate-300">${s.divAmount > 0 ? `${formatNum(s.divAmount, 2)} ${s.currency}` : '—'}</td>
               <td class="whitespace-nowrap px-3 py-3 text-center">${getFreqBadgeHtml(s.divFreq)}</td>

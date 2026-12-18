@@ -148,7 +148,7 @@
         }
       }
       tips.push("Public and work pensions usually start in your sixties. If you stop working earlier, your savings must cover the years before that on their own, so only count income under \"Other income\" that you get from the day you stop.");
-      if (fiTaxOn()) tips.push("On an ISK the tax (" + formatNum(spState.taxRate, 3) + "% a year of the value above " + formatInt(sekToHome(spState.free)) + " " + HOME_CUR + ") is paid out of your savings each year, also after you stop working. That is why your number is higher than " + formatNum(100 / rate, 0) + " times a year's spending.");
+      if (fiTaxOn()) tips.push("On an ISK the tax (" + formatNum(spState.taxRate, 3) + "% a year of the value above " + formatInt(sekToHome(spState.free)) + " " + HOME_CUR + ", the tax-free amount per person) is paid out of your savings each year, also after you stop working. That is why your number is higher than " + formatNum(100 / rate, 0) + " times a year's spending.");
 
       const th = (t, r) => '<th scope="col" class="px-3 py-2' + (r ? " text-right" : "") + '">' + t + '</th>';
       const td = (t, c) => '<td class="whitespace-nowrap px-3 py-2 text-right font-mono ' + (c || "text-slate-200") + '">' + t + '</td>';

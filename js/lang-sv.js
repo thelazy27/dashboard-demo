@@ -4,6 +4,8 @@
     // add a line "English text": "Svensk text". Keep numbers, names and code out of it.
     // =========================================================================
     var LANG_SV = {
+      // My Portfolio: currency without an exchange rate (js/holdings.js)
+      "There is no exchange rate for this currency, so these holdings are counted as if one unit were worth 1 SEK, and the totals can be far off. Run a price update, or ask for the currency to be added to the updater.": "Det finns ingen växelkurs för den här valutan, så innehaven räknas som om en enhet var värd 1 kr, och summorna kan bli helt fel. Kör en prisuppdatering, eller be om att valutan läggs till i uppdateraren.",
       // My Portfolio groups (js/subtabs.js)
       "Accounts & tax": "Konton och skatt",
       "Which account each holding is in, what you have bought and sold, and the K4 tax form for a regular account.": "Vilket konto varje innehav ligger på, vad du har köpt och sålt, och K4-blanketten för en vanlig depå.",
@@ -450,6 +452,8 @@
       "Saved on an ISK": "Sparas på ISK",
       "ISK tax (% of the capital base a year)": "ISK-skatt (% av kapitalunderlaget per år)",
       "Tax-free amount (SEK)": "Skattefritt belopp (SEK)",
+      "Tax-free amount per person (SEK)": "Skattefritt belopp per person (SEK)",
+      "Planning for two? The tax-free amount is per person, so a couple only gets twice as much when the money is split between both people's own ISK or KF accounts. Then use 600 000 here; with everything in one person's name, keep 300 000.": "Planerar ni för två? Det skattefria beloppet gäller per person, så ett par får dubbelt så mycket bara om pengarna är fördelade på bådas egna ISK- eller KF-konton. Skriv då 600 000 här; ligger allt i en persons namn, behåll 300 000.",
       "Growth chart": "Tillväxtdiagram",
       "Today's money. The same numbers are under Year by year.": "Dagens penningvärde. Samma siffror finns under År för år.",
 

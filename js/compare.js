@@ -6,11 +6,11 @@
       const seStocks = STOCKS_DATA.filter(s => stockMarket(s) === "SE");
       const otherStocks = STOCKS_DATA.filter(s => stockMarket(s) === "EU");
 
-      const usOpts = usStocks.map(s => `<option value="${s.id}">${s.name} (Stock)</option>`).join("");
-      const seOpts = seStocks.map(s => `<option value="${s.id}">${s.name} (Stock)</option>`).join("");
-      const nordicOpts = otherStocks.map(s => `<option value="${s.id}">${s.name} (Stock)</option>`).join("");
-      const fundOpts = FUNDS_DATA.map(f => `<option value="${f.id}">${f.name} (Fund)</option>`).join("");
-      const etfOpts = ETFS_DATA.map(e => `<option value="${e.id}">${e.name} (ETF)</option>`).join("");
+      const usOpts = usStocks.map(s => `<option value="${s.id}">${dhEsc(s.name)} (Stock)</option>`).join("");
+      const seOpts = seStocks.map(s => `<option value="${s.id}">${dhEsc(s.name)} (Stock)</option>`).join("");
+      const nordicOpts = otherStocks.map(s => `<option value="${s.id}">${dhEsc(s.name)} (Stock)</option>`).join("");
+      const fundOpts = FUNDS_DATA.map(f => `<option value="${f.id}">${dhEsc(f.name)} (Fund)</option>`).join("");
+      const etfOpts = ETFS_DATA.map(e => `<option value="${e.id}">${dhEsc(e.name)} (ETF)</option>`).join("");
 
       const groupsHtml = `
         ${usStocks.length > 0 ? `<optgroup label="US Stocks (${usStocks.length})">${usOpts}</optgroup>` : ''}
@@ -90,8 +90,8 @@
             <th class="px-4 py-3">Metric</th>
             ${activeEntries.map(e => `
               <th class="px-4 py-3 text-right" style="color: ${e.color}">
-                <div>${e.asset.assetType === 'Stock' && isUsStock(e.asset.raw) ? '<span class="tag-us">US</span> ' : ''}${e.asset.name}</div>
-                <div class="text-[10px] font-normal text-slate-400">${e.asset.assetType} • ${e.asset.category}</div>
+                <div>${e.asset.assetType === 'Stock' && isUsStock(e.asset.raw) ? '<span class="tag-us">US</span> ' : ''}${dhEsc(e.asset.name)}</div>
+                <div class="text-[10px] font-normal text-slate-400">${e.asset.assetType} • ${dhEsc(e.asset.category)}</div>
               </th>
             `).join("")}
           </tr>
@@ -268,7 +268,7 @@
                 <span class="text-[11px] font-bold text-emerald-400">💰 Cash Yield</span>
                 <span class="font-mono text-xs font-bold text-emerald-300">${formatNum(bestYield.asset.raw.divYield, 2)}%${freqTxt}</span>
               </div>
-              <div class="mt-0.5 font-semibold text-white">${bestYield.asset.name}</div>
+              <div class="mt-0.5 font-semibold text-white">${dhEsc(bestYield.asset.name)}</div>
             </div>
           `);
         }
@@ -285,7 +285,7 @@
                 <span class="text-[11px] font-bold text-cyan-400">🏷️ Best Valuation</span>
                 <span class="font-mono text-xs font-bold text-cyan-300">P/E ${formatNum(cheapestPe.asset.raw.pe, 2)}x${pbExtra}</span>
               </div>
-              <div class="mt-0.5 font-semibold text-white">${cheapestPe.asset.name}</div>
+              <div class="mt-0.5 font-semibold text-white">${dhEsc(cheapestPe.asset.name)}</div>
             </div>
           `);
         } else if (fundsEtfsOnly.length > 0) {
@@ -296,7 +296,7 @@
                 <span class="text-[11px] font-bold text-cyan-400">🏷️ Lowest Fee</span>
                 <span class="font-mono text-xs font-bold text-cyan-300">${formatNum(lowestFee.asset.raw.fee, 2)}% / yr</span>
               </div>
-              <div class="mt-0.5 font-semibold text-white">${lowestFee.asset.name}</div>
+              <div class="mt-0.5 font-semibold text-white">${dhEsc(lowestFee.asset.name)}</div>
             </div>
           `);
         }
@@ -313,7 +313,7 @@
                 <span class="text-[11px] font-bold text-indigo-300">⭐ Profitability (ROE)</span>
                 <span class="font-mono text-xs font-bold text-indigo-200">${formatNum(topRoe.asset.raw.roe, 1)}%</span>
               </div>
-              <div class="mt-0.5 font-semibold text-white">${topRoe.asset.name}</div>
+              <div class="mt-0.5 font-semibold text-white">${dhEsc(topRoe.asset.name)}</div>
             </div>
           `);
         } else if (sharpeEntries.length > 0) {
@@ -324,7 +324,7 @@
                 <span class="text-[11px] font-bold text-indigo-300">⭐ Risk-Adjusted (Sharpe)</span>
                 <span class="font-mono text-xs font-bold text-indigo-200">${formatNum(topSharpe.asset.raw.sharpe, 2)}</span>
               </div>
-              <div class="mt-0.5 font-semibold text-white">${topSharpe.asset.name}</div>
+              <div class="mt-0.5 font-semibold text-white">${dhEsc(topSharpe.asset.name)}</div>
             </div>
           `);
         } else if (spreadEntries.length > 0) {
@@ -335,7 +335,7 @@
                 <span class="text-[11px] font-bold text-indigo-300">⭐ Tightest Spread</span>
                 <span class="font-mono text-xs font-bold text-indigo-200">${formatNum(bestSpread.asset.raw.spread, 2)}%</span>
               </div>
-              <div class="mt-0.5 font-semibold text-white">${bestSpread.asset.name}</div>
+              <div class="mt-0.5 font-semibold text-white">${dhEsc(bestSpread.asset.name)}</div>
             </div>
           `);
         }
@@ -383,7 +383,7 @@
                 <span class="text-[11px] font-bold text-teal-300">🛡️ Lowest Volatility</span>
                 <span class="font-mono text-xs font-bold text-teal-200">${formatNum(calmest.asset.raw.volatility, 1)}% vol<span data-avanza> • ${calmest.asset.leverage}% LTV</span></span>
               </div>
-              <div class="mt-0.5 font-semibold text-white">${calmest.asset.name}</div>
+              <div class="mt-0.5 font-semibold text-white">${dhEsc(calmest.asset.name)}</div>
             </div>
           `);
         } else if (topLtvEntry) {
@@ -393,7 +393,7 @@
                 <span class="text-[11px] font-bold text-teal-300">🛡️ Top Avanza LTV</span>
                 <span class="font-mono text-xs font-bold text-teal-200">${topLtvEntry.asset.leverage}% LTV</span>
               </div>
-              <div class="mt-0.5 font-semibold text-white">${topLtvEntry.asset.name}</div>
+              <div class="mt-0.5 font-semibold text-white">${dhEsc(topLtvEntry.asset.name)}</div>
             </div>
           `);
         }
@@ -425,7 +425,7 @@
                 <span class="text-[11px] font-bold text-amber-300">🏆 Best All-Rounder</span>
                 <span class="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">Top Balanced Score</span>
               </div>
-              <div class="mt-0.5 font-bold text-white">${overallWinner.asset.name}</div>
+              <div class="mt-0.5 font-bold text-white">${dhEsc(overallWinner.asset.name)}</div>
               <div class="mt-0.5 text-[11px] text-slate-400">Best combined mix of return, yield/fee efficiency and quality<span data-avanza> and loan-to-value</span></div>
             </div>
           `);
@@ -439,11 +439,11 @@
         }
         const highYieldWeakReturn = activeEntries.find(e => e.asset.assetType !== "Fund" && (e.asset.raw.divYield || 0) >= 6.5 && e.asset.raw.y5 !== null && e.asset.raw.y5 < -15);
         if (highYieldWeakReturn) {
-          alerts.push(`<strong class="text-white">${highYieldWeakReturn.asset.name}</strong> has high yield (${formatNum(highYieldWeakReturn.asset.raw.divYield, 2)}%) but negative 5Y price return (${formatPct(highYieldWeakReturn.asset.raw.y5)}) — check payout sustainability.`);
+          alerts.push(`<strong class="text-white">${dhEsc(highYieldWeakReturn.asset.name)}</strong> has high yield (${formatNum(highYieldWeakReturn.asset.raw.divYield, 2)}%) but negative 5Y price return (${formatPct(highYieldWeakReturn.asset.raw.y5)}) — check payout sustainability.`);
         }
         const highFeeFund = activeEntries.find(e => (e.asset.assetType === "Fund" || e.asset.assetType === "ETF") && (e.asset.raw.fee || 0) >= 1.40);
         if (highFeeFund) {
-          alerts.push(`<strong class="text-white">${highFeeFund.asset.name}</strong> charges <strong class="text-amber-300">${formatNum(highFeeFund.asset.raw.fee, 2)}%/yr</strong> — verify net alpha justifies the fee.`);
+          alerts.push(`<strong class="text-white">${dhEsc(highFeeFund.asset.name)}</strong> charges <strong class="text-amber-300">${formatNum(highFeeFund.asset.raw.fee, 2)}%/yr</strong> — verify net alpha justifies the fee.`);
         }
         if (alerts.length > 0) {
           cards.push(`

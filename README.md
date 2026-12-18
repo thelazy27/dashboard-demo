@@ -150,6 +150,12 @@ every 12 hours. Without a key it is skipped and the section explains how to add 
 environment variable, never in the dashboard. The summary is written by an AI from headlines
 only: it can be wrong, and it is not financial advice.
 
+What Anthropic sees: your holdings themselves are never sent, but the companies you own (read from
+`portfolio.json`, if it is there) are picked first and need fewer headlines to get a card. So the
+list of companies in the request hints at what you own. Anthropic does not use API requests to train
+its models by default. If you would rather not give that hint, set `"newsSummary": false` in
+`settings.js`, or keep `portfolio.json` out of the dashboard folder.
+
 ## Price alerts
 
 Give a security on a watchlist a target price (Plan & simulate tab, Watchlists & Simulator, "Target price" column).

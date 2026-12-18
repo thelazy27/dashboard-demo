@@ -229,7 +229,7 @@
       el("spAssumptions").textContent = "Returns after the " + formatNum(p.fee, 2) + "% fee: bad " + formatNum(runs[0].net, 1) + "%, middle " + formatNum(runs[1].net, 1) + "%, good " + formatNum(runs[2].net, 1) +
         "% a year, before tax and inflation. All amounts, also what you put in, are in today's money with " + formatNum(p.infl, 1) + "% inflation a year" +
         (raise > 0 ? "; only the monthly saving is the amount you transfer that year. " : ". ") +
-        (p.isk ? "ISK tax " + formatNum(p.taxRate, 3) + "% a year of the capital base above " + formatInt(p.free) + " SEK" + (HOME_CUR !== "SEK" ? " (" + formatInt(sekToHome(p.free)) + " " + HOME_CUR + ")" : "") + ", the 2027 rule kept for every year." : "No tax included.") +
+        (p.isk ? "ISK tax " + formatNum(p.taxRate, 3) + "% a year of the capital base above " + formatInt(p.free) + " SEK" + (HOME_CUR !== "SEK" ? " (" + formatInt(sekToHome(p.free)) + " " + HOME_CUR + ")" : "") + " (tax free per person), the " + TAX_RULES.year + " rule kept for every year." : "No tax included.") +
         " Real returns go up and down from year to year; this is a smooth estimate, not a forecast.";
       spDraw(runs, p);
       if (typeof gtRender === "function") gtRender(); // the goal tracker uses the same monthly saving and returns

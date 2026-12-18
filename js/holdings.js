@@ -133,6 +133,7 @@
     // SEK for one unit of a currency. USD/SEK and EUR/SEK can be typed on My Portfolio; other
     // currencies (GBP, CHF, DKK, NOK...) follow the updater's latest rates. London prices are in pence.
     const FX_FALLBACK_SEK = { GBP: 13.5, CHF: 12.0, DKK: 1.5, NOK: 0.95 };
+    const FX_MISSING = new Set(); // currencies with no exchange rate, counted as SEK; My Portfolio warns about them
     function sekPerUnit(currency) {
       const raw = String(currency || "SEK");
       if (raw === "GBp" || raw === "GBX" || raw === "GBx") return sekPerUnit("GBP") / 100;
@@ -143,7 +144,8 @@
       const live = Number((((window.DASHBOARD_DATA || {}).meta || {}).fx || {})[c + "SEK"]);
       if (live > 0) return live;
       if (FX_FALLBACK_SEK[c]) return FX_FALLBACK_SEK[c];
-      console.warn("No exchange rate for " + c + "; counted as SEK.");
+      if (!FX_MISSING.has(c)) console.warn("No exchange rate for " + c + "; counted as SEK.");
+      FX_MISSING.add(c);
       return 1;
     }
 
@@ -487,12 +489,12 @@
         const usStocksList = STOCKS_DATA.filter(s => stockMarket(s) === "US");
         const seStocksList = STOCKS_DATA.filter(s => stockMarket(s) === "SE");
         const otherStocksList = STOCKS_DATA.filter(s => stockMarket(s) === "EU");
-        const renderStockOpt = s => `<option value="${s.id}">${s.name} (${s.price !== null ? formatNum(s.price, 2) + ' ' + s.currency : 'No price'})</option>`;
+        const renderStockOpt = s => `<option value="${s.id}">${dhEsc(s.name)} (${s.price !== null ? formatNum(s.price, 2) + ' ' + s.currency : 'No price'})</option>`;
         const usOpts = usStocksList.map(renderStockOpt).join("");
         const seOpts = seStocksList.map(renderStockOpt).join("");
         const nordicOpts = otherStocksList.map(renderStockOpt).join("");
-        const fundsOpts = FUNDS_DATA.map(f => `<option value="${f.id}">${f.name} (NAV ${f.nav !== null ? formatNum(f.nav, 2) + ' SEK' : '—'})</option>`).join("");
-        const etfsOpts = ETFS_DATA.map(e => `<option value="${e.id}">${e.name} (${e.price !== null ? formatNum(e.price, 2) + ' ' + e.currency : 'No price'})</option>`).join("");
+        const fundsOpts = FUNDS_DATA.map(f => `<option value="${f.id}">${dhEsc(f.name)} (NAV ${f.nav !== null ? formatNum(f.nav, 2) + ' SEK' : '—'})</option>`).join("");
+        const etfsOpts = ETFS_DATA.map(e => `<option value="${e.id}">${dhEsc(e.name)} (${e.price !== null ? formatNum(e.price, 2) + ' ' + e.currency : 'No price'})</option>`).join("");
         addSel.innerHTML = `
           ${usStocksList.length > 0 ? `<optgroup label="US Stocks (${usStocksList.length})">${usOpts}</optgroup>` : ''}
           <optgroup label="Swedish Stocks (${seStocksList.length})">${seOpts}</optgroup>
@@ -576,6 +578,12 @@
       try { renderTrades(); } catch (err) { console.error("Trade history error", err); }
       try { renderTaxReport(); } catch (err) { console.error("Tax report error", err); }
       setTxt("cpActiveTableCount", String(enriched.length));
+      // A holding in a currency with no exchange rate is counted as if one unit were 1 SEK, which can make totals far off.
+      const fxBox = document.getElementById("cpFxMissing"), fxNone = [...new Set(enriched.map(r => String(getHoldingCurrency(r.asset) || "SEK").toUpperCase()).filter(c => FX_MISSING.has(c)))];
+      if (fxBox) {
+        fxBox.classList.toggle("hidden", !fxNone.length);
+        fxBox.innerHTML = fxNone.length ? '<strong>' + dhEsc(fxNone.join(", ")) + ':</strong> <span>There is no exchange rate for this currency, so these holdings are counted as if one unit were worth 1 SEK, and the totals can be far off. Run a price update, or ask for the currency to be added to the updater.</span>' : "";
+      }
 
       const tbody = document.getElementById("cpHoldingsTableBody");
       const tfoot = document.getElementById("cpHoldingsTableFoot");
@@ -596,8 +604,8 @@
             return `
               <tr class="hover:bg-slate-800/40 transition-colors">
                 <td class="sticky left-0 z-10 whitespace-nowrap bg-slate-900/95 px-3 py-3">
-                  <div class="font-semibold text-white">${r.asset.name}</div>
-                  <div class="text-[10px] text-slate-400">${r.asset.category}${r.asset.raw.updatedAt ? ` • Synced ${r.asset.raw.updatedAt}` : ''}</div>
+                  <div class="font-semibold text-white">${dhEsc(r.asset.name)}</div>
+                  <div class="text-[10px] text-slate-400">${dhEsc(r.asset.category)}${r.asset.raw.updatedAt ? ` • Synced ${r.asset.raw.updatedAt}` : ''}</div>
                 </td>
                 <td class="whitespace-nowrap px-3 py-3">${typeBadge}</td>
                 <td class="whitespace-nowrap px-3 py-3 text-right">
@@ -745,9 +753,9 @@
               <td class="whitespace-nowrap px-3 py-2.5 font-semibold text-white">
                 ${a.assetType === "Stock"
                   ? `<button type="button" onclick="toggleStockCountryFlag(${a.uid})" title="Click to toggle US / Nordic tag" class="mr-1.5 rounded bg-slate-800 px-1.5 py-0.5 text-[11px] hover:bg-slate-700">${isUsStock(a.raw) ? 'US' : 'SE'}</button>`
-                  : ''}${a.name}
+                  : ''}${dhEsc(a.name)}
               </td>
-              <td class="whitespace-nowrap px-3 py-2.5 text-slate-400">${a.assetType} • ${a.category}</td>
+              <td class="whitespace-nowrap px-3 py-2.5 text-slate-400">${a.assetType} • ${dhEsc(a.category)}</td>
               <td class="whitespace-nowrap px-3 py-2.5 text-right font-mono text-slate-300">
                 ${unitPrice !== null ? `${formatNum(unitPrice, dec)} ${currency}` : '—'}
               </td>

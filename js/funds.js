@@ -164,8 +164,8 @@
             <div>
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <span class="text-[11px] font-medium text-cyan-400">${f.category}</span>
-                  <h4 class="text-sm font-bold text-white">${f.name}</h4>
+                  <span class="text-[11px] font-medium text-cyan-400">${dhEsc(f.category)}</span>
+                  <h4 class="text-sm font-bold text-white">${dhEsc(f.name)}</h4>
                 </div>
                 <button type="button" onclick="toggleFundCompare(${f.id})" class="rounded-lg bg-slate-800 px-2 py-0.5 text-xs text-slate-400 hover:bg-rose-500/20 hover:text-rose-300">✕</button>
               </div>
@@ -213,11 +213,11 @@
               <input type="checkbox" ${checked} onchange="toggleFundCompare(${f.id})" class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-0" />
             </td>
             <td class="sticky left-12 z-10 whitespace-nowrap bg-slate-900/95 px-3 py-3 font-semibold text-white">
-              ${f.name}
+              ${dhEsc(f.name)}
               ${f.holding ? '<span class="ml-1.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">OWNED</span>' : ''}
             </td>
             <td class="whitespace-nowrap px-3 py-3 text-center">${typeof fsBadge === "function" ? fsBadge(fsScore(f)) : '—'}</td>
-            <td class="whitespace-nowrap px-3 py-3 text-slate-400">${f.category}</td>
+            <td class="whitespace-nowrap px-3 py-3 text-slate-400">${dhEsc(f.category)}</td>
             <td class="whitespace-nowrap px-3 py-3 text-right font-mono text-slate-200">${f.nav !== null ? formatNum(f.nav, 2) : '—'}</td>
             <td class="whitespace-nowrap px-3 py-3 text-right font-mono font-bold ${f.fee <= 0.30 ? 'text-cyan-400' : 'text-slate-200'}">${formatNum(f.fee, 2)}%</td>
             <td class="whitespace-nowrap px-3 py-3 text-right font-mono text-slate-200">${f.sharpe !== null ? formatNum(f.sharpe, 2) : '—'}</td>

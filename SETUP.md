@@ -123,12 +123,19 @@ your holdings from `portfolio.json`: in the dashboard, go to **My Portfolio** an
 **Save holdings for digest**, then put the file in the dashboard folder. `portfolio.example.json`
 shows what it looks like.
 
+Phone alerts (optional): `py dashboard_insights.py --notify` also sends the alerts, which name your
+holdings, to the free service ntfy.sh, on the topic in the `NTFY_TOPIC` environment variable.
+**Anyone who knows or guesses a topic name can read it**, so do not use a short or obvious name like
+`portfolio`. Use a long random one, for example made with `py -c "import secrets; print('dash-' + secrets.token_urlsafe(18))"`,
+and subscribe to that topic in the ntfy app.
+
 ## 8. Optional: the AI news summary
 
 The **News summary** on the Overview sums up the companies with the most headlines (your
 holdings first) in a few sentences, with a few things worth checking. Claude, Anthropic's AI,
 writes it from the headlines and short teasers only, never whole articles. It can be wrong and
-is not financial advice.
+is not financial advice. Your holdings are not sent, but because your companies are picked first,
+the list of companies in the request hints at what you own (see "AI news summary" in `README.md`).
 
 It needs your own Anthropic API key. You pay Anthropic per use, in advance: with the default
 model (Claude Haiku 5.5) one run costs around one US cent, and the dashboard shows the cost of

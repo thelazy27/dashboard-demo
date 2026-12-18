@@ -341,13 +341,17 @@
       showToast(`${s.name} set to ${s.country === "US" ? "US Stock (USD)" : "Nordic Stock (SEK)"}`);
     };
 
+    // Names and categories come from Yahoo, a Google Sheet, a paste or the user. They are shown inside the page's
+    // HTML in many places, so < and > are taken out here: a name can then never add page code.
+    const secText = v => String(v).replace(/[<>]/g, "");
+
     function getUnifiedAssets() {
       const stocks = (Array.isArray(STOCKS_DATA) ? STOCKS_DATA : []).filter(Boolean).map((s, i) => ({
         uid: Number(s.id ?? (1000 + i)),
-        name: String(s.name || "Unnamed Stock"),
+        name: secText(s.name || "Unnamed Stock"),
         assetType: "Stock",
         role: (Number(s.divYield) || 0) >= 3.0 ? "Dividend" : "Growth",
-        category: s.sector || "Industrials & Engineering",
+        category: secText(s.sector || "Industrials & Engineering"),
         yieldOr5y: Number(s.divYield) || 0,
         peOrFee: s.pe ?? null,
         roeSharpeSpread: s.roe ?? null,
@@ -359,10 +363,10 @@
 
       const funds = (Array.isArray(FUNDS_DATA) ? FUNDS_DATA : []).filter(Boolean).map((f, i) => ({
         uid: Number(f.id ?? (2000 + i)),
-        name: String(f.name || "Unnamed Fund"),
+        name: secText(f.name || "Unnamed Fund"),
         assetType: "Fund",
         role: "Growth",
-        category: f.category || "Global",
+        category: secText(f.category || "Global"),
         yieldOr5y: f.y5 ?? null,
         peOrFee: Number(f.fee) || 0,
         roeSharpeSpread: f.sharpe ?? null,
@@ -374,10 +378,10 @@
 
       const etfs = (Array.isArray(ETFS_DATA) ? ETFS_DATA : []).filter(Boolean).map((e, i) => ({
         uid: Number(e.id ?? (3000 + i)),
-        name: String(e.name || "Unnamed ETF"),
+        name: secText(e.name || "Unnamed ETF"),
         assetType: "ETF",
         role: (Number(e.divYield) || 0) >= 2.5 ? "Dividend" : "Growth",
-        category: e.category || "Equity Index",
+        category: secText(e.category || "Equity Index"),
         yieldOr5y: (Number(e.divYield) || 0) > 0 ? Number(e.divYield) : (e.y5 ?? null),
         peOrFee: Number(e.fee) || 0,
         roeSharpeSpread: e.spread ?? null,
