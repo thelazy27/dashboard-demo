@@ -12,7 +12,7 @@ and try out savings plans before you put money in.
 
 ## What it does
 
-It also works on a phone: the header buttons fold away behind **Menu**, and wide tables scroll sideways.
+It also works on a phone: the header buttons fold away behind **Menu**, a **Tab** list picks the tab, **On this page** at the top of each tab jumps to any section, the floating **↑ Sections** button brings that list back from further down, and wide tables scroll sideways.
 
 New to the dashboard? Press **Tour** in the header for a one-minute walk through the main parts.
 

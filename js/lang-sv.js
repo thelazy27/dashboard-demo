@@ -638,4 +638,8 @@
       // Header on a phone
       "Menu": "Meny",
       "Close menu": "Stäng meny",
+      // Phone navigation (mobile-nav.js)
+      "Tab": "Flik",
+      "On this page": "På den här sidan",
+      "↑ Sections": "↑ Avsnitt",
     };

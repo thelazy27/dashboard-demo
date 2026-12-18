@@ -234,14 +234,14 @@ textarea:focus-visible {
     width: 100%;
     padding-bottom: 4px;
   }
-  /* The tab bar scrolls sideways: fade the right edge so it is clear there are more tabs */
+  /* A tab picker (js/mobile-nav.js) replaces the sideways tab bar, so no tab is hidden off the edge */
   .main-tabs {
-    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
-    mask-image: linear-gradient(to right, #000 85%, transparent);
-    padding-right: 32px;
+    display: none;
   }
-  .main-tab-btn {
-    padding: 10px 10px 12px;
+  /* Headings jumped to from "On this page" stop below the sticky header */
+  main h2,
+  main h3 {
+    scroll-margin-top: 130px;
   }
   /* Tables that scroll inside their card: easier to swipe, and long tables do not take the whole screen */
   .table-scroll {
@@ -263,5 +263,13 @@ textarea:focus-visible {
   select:not([multiple]),
   textarea:not([readonly]) {
     font-size: 16px;
+  }
+}
+@media (min-width: 640px) {
+  /* Phone-only navigation (js/mobile-nav.js) */
+  #mobileTabBar,
+  #mobilePageIndex,
+  #backToTopBtn {
+    display: none !important;
   }
 }
