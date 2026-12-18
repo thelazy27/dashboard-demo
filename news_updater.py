@@ -148,6 +148,11 @@ def _local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
+def _web_link(link: Any) -> bool:
+    """Only http(s) links are kept, so a feed cannot slip in a javascript: or file: link."""
+    return isinstance(link, str) and re.match(r"https?://", link, re.I) is not None
+
+
 def fetch_sitemap(url: str) -> List[Dict[str, Any]]:
     """A Google News sitemap: <url><loc> with <news:title> and <news:publication_date>."""
     items = []
@@ -155,7 +160,7 @@ def fetch_sitemap(url: str) -> List[Dict[str, Any]]:
         if _local(node.tag) != "url":
             continue
         vals = {_local(e.tag): (e.text or "").strip() for e in node.iter()}
-        if vals.get("loc") and vals.get("title") and _iso(vals.get("publication_date")):
+        if _web_link(vals.get("loc")) and vals.get("title") and _iso(vals.get("publication_date")):
             items.append({"title": vals["title"], "url": vals["loc"], "time": _iso(vals["publication_date"])})
     return items
 
@@ -176,7 +181,7 @@ def fetch_rss(url: str) -> List[Dict[str, Any]]:
         title = re.sub(r"\s+", " ", vals.get("title", "")).strip()
         link = vals.get("link", "")
         when = _iso(vals.get("pubDate") or vals.get("published") or vals.get("updated") or vals.get("date") or "")
-        if title and link.startswith("http") and when:
+        if title and _web_link(link) and when:
             it = {"title": title, "url": link, "time": when}
             snip = _snippet(vals.get("description") or vals.get("summary") or "")
             if snip and snip.lower() != title.lower():
@@ -194,7 +199,7 @@ def _yahoo_item(raw: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     when = _iso(c.get("pubDate") or c.get("displayTime") or c.get("providerPublishTime"))
     prov = c.get("provider")
     source = (prov.get("displayName") if isinstance(prov, dict) else None) or c.get("publisher") or "Yahoo Finance"
-    if not (title and link and when):
+    if not (title and _web_link(link) and when):
         return None
     it = {"title": str(title).strip(), "url": str(link), "time": when, "source": "Yahoo: " + str(source)}
     snip = _snippet(c.get("summary") or c.get("description") or "")
@@ -235,7 +240,7 @@ def merge(old: List[Dict[str, Any]], new: List[Dict[str, Any]]) -> List[Dict[str
     cutoff = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=NEWS_KEEP_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     by_url: Dict[str, Dict[str, Any]] = {}
     for it in old + new:
-        if not isinstance(it, dict) or not it.get("url") or str(it.get("time", "")) < cutoff:
+        if not isinstance(it, dict) or not _web_link(it.get("url")) or str(it.get("time", "")) < cutoff:
             continue
         prev = by_url.get(it["url"])
         if prev:

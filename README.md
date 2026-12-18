@@ -98,8 +98,8 @@ var DASHBOARD_SETTINGS = {
   are Avanza's own rules. The trade import works for both Avanza and Nordnet files, whatever this says.
 - **iskTax** switches Swedish ISK tax on in the Savings Plan tab when it first opens. Set it to
   `false` if you do not save on a Swedish ISK; it can still be switched on or off in the tab.
-- **accountTax** holds the Swedish tax rules for the "ISK, KF or depå?" calculator on the Savings
-  Plan tab: `standardRate` is the ISK and KF tax in percent of the capital base a year (30% of the
+- **accountTax** holds the Swedish tax rules for the Savings Plan tab (its ISK tax, FIRE and the
+  "ISK, KF or depå?" calculator; when you change them, tax numbers saved in the browser follow): `standardRate` is the ISK and KF tax in percent of the capital base a year (30% of the
   government borrowing rate on 30 November plus 1 point, so it changes every year), `taxFree` the
   tax-free amount in SEK, `gainsTax` the depå tax on gains and dividends, and `fundStandardIncome` the
   yearly standard income on funds in a depå. Update them each December. Use `false` to hide the calculator and the K4 tax report.

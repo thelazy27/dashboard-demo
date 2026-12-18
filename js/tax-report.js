@@ -28,8 +28,13 @@
       catch (e) { console.warn("Could not save the tax report choices:", e); }
     }
 
+    // An imported trade's account name that says ISK or KF (kapitalförsäkring, also pension savings): not taxed on the K4.
+    const txWrappedAcct = name => /\bisk\b|investeringssparkonto|\bkf\b|kapitalf[öo]rs[äa]kring|f[öo]rs[äa]kring|pension|\bips\b|\btjp\b/i.test(String(name || ""));
+    // Bought or sold both on an ISK or KF and in another account (from the imported account names).
+    const txMixed = uid => { const t = tdState.items.filter(x => x.uid === uid && x.t !== "div"); return t.some(x => txWrappedAcct(x.acct)) && t.some(x => !txWrappedAcct(x.acct)); };
     // Ticked or not on the report wins; otherwise the holding's account (accounts.js), otherwise the setup answer.
-    const txInDepa = uid => uid in txState.depa ? txState.depa[uid] : axIsDepa(uid) ?? TX_ALL_DEPA;
+    // A security held both on an ISK or KF and in another account: its K4 sales are the other account's, so ticked.
+    const txInDepa = uid => uid in txState.depa ? txState.depa[uid] : txMixed(uid) ? true : axIsDepa(uid) ?? TX_ALL_DEPA;
     // Section A: shares, equity and mixed funds and ETFs. Section C: interest funds (räntefonder) and bonds.
     function txSection(uid, a) {
       if (txState.section[uid]) return txState.section[uid];
@@ -42,13 +47,18 @@
     window.txSetSection = (uid, s) => { txState.section[uid] = s === "C" ? "C" : "A"; txSave(); renderTaxReport(); };
 
     // Every logged sale: { uid, d, q, price (after fee), cost (null = not known), foreignNoRate }.
+    // When imported trades of a security come from an ISK or KF as well as from other accounts, those ISK and KF
+    // trades are left out: their sales are not on the K4 and their buys must not change the depå's average price.
+    // Units the trades do not explain (the starting position) cannot be placed in one account then, so they are left
+    // out too, and a sale they would have covered gets the 20% rule.
     function txSales() {
       const out = [];
       [...new Set(tdState.items.filter(x => x.t === "sell").map(x => x.uid))].forEach(uid => {
-        const l = tdLedger(uid), g = tdGains(l).gains;
-        l.rows.filter(r => r.t === "sell").forEach(r => {
+        const l = tdLedger(uid), mixed = txMixed(uid);
+        const ledger = mixed ? { rows: l.rows.filter(r => r.t !== "start" && !txWrappedAcct(r.acct)) } : l, g = tdGains(ledger).gains;
+        ledger.rows.filter(r => r.t === "sell").forEach(r => {
           const x = tdState.items.find(y => y.id === r.id), gain = g.get(r.id);
-          out.push({ uid, d: r.d, q: r.q, price: r.home, cost: gain === null || gain === undefined ? null : r.home - gain, foreignNoRate: x.cur !== HOME_CUR && !x.fx });
+          out.push({ uid, d: r.d, q: r.q, price: r.home, cost: gain === null || gain === undefined ? null : r.home - gain, foreignNoRate: x.cur !== HOME_CUR && !x.fx, split: mixed });
         });
       });
       return out;
@@ -60,10 +70,10 @@
       const assets = new Map(getUnifiedAssets().map(a => [a.uid, a])), rows = new Map();
       txSales().filter(s => s.d.slice(0, 4) === year && txInDepa(s.uid)).forEach(s => {
         const a = assets.get(s.uid), sec = txSection(s.uid, a), key = s.uid + sec;
-        const row = rows.get(key) || { uid: s.uid, name: a ? a.name : "Removed security", sec, q: 0, price: 0, cost: 0, schablon: false, unknown: false, noRate: false, cheaper20: false };
+        const row = rows.get(key) || { uid: s.uid, name: a ? a.name : "Removed security", sec, q: 0, price: 0, cost: 0, schablon: false, unknown: false, noRate: false, cheaper20: false, split: false };
         let cost = s.cost;
         if (cost === null) { if (sec === "A") { cost = 0.2 * s.price; row.schablon = true; } else row.unknown = true; }
-        row.q += s.q; row.price += s.price; row.cost += cost || 0; row.noRate = row.noRate || s.foreignNoRate;
+        row.q += s.q; row.price += s.price; row.cost += cost || 0; row.noRate = row.noRate || s.foreignNoRate; row.split = row.split || s.split;
         rows.set(key, row);
       });
       return [...rows.values()].map(r => {
@@ -117,6 +127,7 @@
       if (rows.some(r => r.schablon)) notes.push("(20% rule): the price you paid is not known, so the cost is 20% of the sale price (schablonmetoden). Skatteverket allows it for listed shares and funds, but the real price you paid often gives a smaller gain. Enter it if you can.");
       if (rows.some(r => r.cheaper20)) notes.push("For " + rows.filter(r => r.cheaper20).map(r => dhEsc(r.name)).join(", ") + ", the 20% rule gives a smaller gain than the price you paid. You may use whichever is better for you.");
       if (rows.some(r => r.unknown)) notes.push("(cost not known): the price you paid is missing and the 20% rule only applies to section A, so the cost is left at 0. Enter the price you paid in the holdings table or the trade history.");
+      if (rows.some(r => r.split)) notes.push("For " + rows.filter(r => r.split).map(r => dhEsc(r.name)).join(", ") + ", you also traded it on an ISK or KF. Those trades are left out here: only the sales and buys in your other accounts count for the K4 and the average price.");
       if (rows.some(r => r.noRate)) notes.push("(today's exchange rate): a sale or purchase in another currency has no exchange rate, so today's rate is used. Enter the rate from your contract note (avräkningsnota) in the trade history.");
       body.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2">' + pick + '<div class="flex gap-2"><button type="button" onclick="txCopy()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">Copy as text</button><button type="button" onclick="txDownload()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">Download (CSV)</button></div></div>' +
         '<h4 class="mt-3 text-xs font-semibold text-white">Where were they held?</h4><p class="text-xs text-slate-400">Only sales in a regular account (depå) go on the K4. Sales on an ISK or in a KF are not taxed this way, so leave those unticked.</p>' +

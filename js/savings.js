@@ -4,10 +4,10 @@
     // in this browser and included in the full backup (backup.js).
     // =========================================================================
     const STORAGE_SAVINGS_KEY = "dashboard_savings_plan_v1";
-    // ISK 2027: government borrowing rate 30 Nov 2026 (2.88%) + 1 point = 3.88%, taxed at 30% = 1.164% of the capital base.
-    // The first 300 000 SEK of the capital base is tax free (per person, all ISK and KF together).
+    // ISK tax rate and tax-free amount come from TAX_RULES (state.js, "accountTax" in settings.js).
+    // taxRules is the stamp of the rules they were saved under: saved values from older rules are replaced.
     const SP_DEFAULTS = { start: 0, monthly: 3000, years: 20, goal: 1000000, source: "custom", ret: 7, spread: 3, fee: 0.3,
-      infl: 2, raise: 0, raiseInfl: false, isk: SETTINGS.iskTax !== false, taxRate: 1.164, free: 300000 };
+      infl: 2, raise: 0, raiseInfl: false, isk: SETTINGS.iskTax !== false, taxRate: TAX_RULES.standardRate, free: TAX_RULES.taxFree, taxRules: TAX_RULES_STAMP };
     const SP_SCENARIOS = [["bad", "Bad", "#eb6263"], ["mid", "Middle", "#338ced"], ["good", "Good", "#00a888"]];
     const SP_FIELDS = ["start", "monthly", "years", "goal", "ret", "spread", "fee", "infl", "raise", "taxRate", "free"];
     const spState = Object.assign({}, SP_DEFAULTS);
@@ -17,7 +17,8 @@
       if (!d || typeof d !== "object") return out;
       const num = (v, lo, hi) => { const n = Number(v); return isFinite(n) ? Math.min(hi, Math.max(lo, n)) : null; };
       const lim = { start: [0, 1e10], monthly: [0, 1e8], years: [1, 60], goal: [0, 1e11], ret: [-20, 30], spread: [0, 15], fee: [0, 5], infl: [-5, 20], raise: [0, 20], taxRate: [0, 10], free: [0, 1e8] };
-      SP_FIELDS.forEach(k => { const v = num(d[k], lim[k][0], lim[k][1]); if (v !== null) out[k] = v; });
+      const sameRules = d.taxRules === TAX_RULES_STAMP; // tax fields saved under other rules give way to the new ones
+      SP_FIELDS.forEach(k => { if (!sameRules && (k === "taxRate" || k === "free")) return; const v = num(d[k], lim[k][0], lim[k][1]); if (v !== null) out[k] = v; });
       out.years = Math.round(out.years);
       out.raiseInfl = Boolean(d.raiseInfl);
       out.isk = d.isk === undefined ? SP_DEFAULTS.isk : Boolean(d.isk);

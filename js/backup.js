@@ -46,8 +46,10 @@
           const merged = { label: "Restored from backup", savedAt: Date.now() };
           kinds.forEach(k => {
             merged[k] = base[k].concat(market[k].filter(r => !known.has(r.name)).map(r => {
+              // A clashing id gets the next free id of the securities you add yourself (from OWN_FIRST_ID, 900001), never
+              // the next number after the automatic lists, which a later price update could give to a real security.
               let id = Number(r.id);
-              if (ids.has(id)) id = Math.max(...ids) + 1;
+              if (ids.has(id)) id = Math.max(OWN_FIRST_ID - 1, ...ids) + 1;
               ids.add(id); added++;
               return Object.assign({}, r, { id, own: true });
             }));

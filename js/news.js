@@ -13,6 +13,8 @@
     const nwGroup = it => it.group || (String(it.source || "").startsWith("Yahoo") ? "Yahoo Finance" : "Market news"); // older news.js files have no group
 
     const nwEsc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    // Only web links open: a link from a news source that is not http(s), such as javascript:, becomes "#".
+    const nwSafeUrl = u => /^https?:\/\//i.test(String(u || "")) ? String(u) : "#";
     const nwReEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const NW_EDGE_L = "(?<![\\p{L}\\p{N}])", NW_EDGE_R = "(?![\\p{L}\\p{N}])";
 
@@ -176,7 +178,7 @@
           x.words.map(w => '<span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs text-amber-200">' + nwEsc(w) + '</span>').join("") +
           (NEWS_OFFICIAL_GROUPS.includes(x.group) ? '<span class="rounded-full bg-sky-500/15 px-2 py-0.5 text-xs text-sky-200">' + nwEsc(x.group === "Central banks" ? "Central bank" : "Authority") + '</span>' : "");
         return '<article class="border-t border-slate-800 py-2.5 text-xs first:border-t-0">' +
-          '<a href="' + nwEsc(x.it.url) + '" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-white hover:text-cyan-300 hover:underline">' + nwEsc(x.it.title) + '</a>' +
+          '<a href="' + nwEsc(nwSafeUrl(x.it.url)) + '" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-white hover:text-cyan-300 hover:underline">' + nwEsc(x.it.title) + '</a>' +
           '<div class="mt-1 flex flex-wrap items-center gap-1.5 text-slate-400">' + (x.fresh ? '<span class="rounded bg-emerald-500/15 px-1.5 font-semibold text-emerald-300">New</span>' : "") +
           '<span>' + nwEsc(x.it.source || "") + " • " + nwAgo(x.ms) + '</span>' + tags + '</div></article>';
       }).join("") + (shown.length > NEWS_SHOW ? '<p class="pt-2 text-xs text-slate-400">' + (shown.length - NEWS_SHOW) + " older headlines not shown.</p>" : "")
@@ -194,7 +196,6 @@
     let nwSummaryAll = false;
     const NW_TONES = { positive: ["Mostly good news", "bg-emerald-500/15 text-emerald-200"], negative: ["Mostly bad news", "bg-rose-500/15 text-rose-200"],
       mixed: ["Mixed news", "bg-amber-500/15 text-amber-200"], neutral: ["Neutral news", "bg-slate-700/60 text-slate-200"] };
-    const nwSafeUrl = u => /^https?:\/\//i.test(String(u || "")) ? String(u) : "#";
 
     window.nwSummaryToggle = () => { nwSummaryAll = !nwSummaryAll; renderNewsSummary(); };
 

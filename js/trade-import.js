@@ -174,13 +174,13 @@
     // One file row as a trade for trades.js, or null. asset is the dashboard security it was matched to.
     function tiTrade(row, uid, asset) {
       const toHome = getFxRateToHome(row.amtCur || "SEK");
-      if (row.t === "div") return tdCleanItem({ uid, t: "div", d: row.d, amt: Math.round(row.amt * toHome * 100) / 100 });
+      if (row.t === "div") return tdCleanItem({ uid, t: "div", d: row.d, amt: Math.round(row.amt * toHome * 100) / 100, acct: row.account });
       // What the units cost (or brought in) without the fee. Belopp is the money that left or reached the account
       // (in SEK, or in the currency Nordnet names next to it); the fee is in the same currency.
       const fee = row.fee, money = Math.abs(row.amt), gross = row.t === "buy" ? money - fee : money + fee;
       if (!(gross > 0)) return null;
       const perUnitHome = gross / row.q * toHome;
-      const x = { uid, t: row.t, d: row.d, q: row.q, fee: fee ? Math.round(fee * toHome * 100) / 100 : null };
+      const x = { uid, t: row.t, d: row.d, q: row.q, fee: fee ? Math.round(fee * toHome * 100) / 100 : null, acct: row.account }; // the account keeps ISK and depå apart for the K4
       // The price's currency: from the file (Avanza), or else the security's own currency (Nordnet does not name it).
       // The second is used only if the rate it gives is near today's, so a price that was really in SEK is not misread.
       let cur = row.cur;
@@ -193,8 +193,22 @@
       return tdCleanItem(x);
     }
 
-    // The same trade already in the history: same security, type, day and units (or dividend amount).
+    // The same trade already in the history: same security, type, day and units (or dividend amount), and the same
+    // account when both name one. A trade without an account name (logged by hand, from before accounts were kept, or
+    // from a file without an account column) matches one with any account, in both directions.
     const tiKey = x => [x.uid, x.t, x.d, x.t === "div" ? Math.round(x.amt) : tdRound(x.q)].join("|");
+    // Takes the logged trade that x repeats out of have (key -> trades not matched yet): the same account first,
+    // then one without an account, then, when x has none, any. Returns false when there is none.
+    function tiTakeDup(have, x) {
+      const list = have.get(tiKey(x));
+      if (!list || !list.length) return false;
+      let i = list.findIndex(y => (y.acct || "") === (x.acct || ""));
+      if (i < 0) i = list.findIndex(y => !y.acct);
+      if (i < 0 && !x.acct) i = 0;
+      if (i < 0) return false;
+      list.splice(i, 1);
+      return true;
+    }
 
     // The trades the file would add with the choices on screen now, and how many are already there.
     function tiPlan() {
@@ -205,7 +219,7 @@
       const pick = new Map();
       document.querySelectorAll("#tiPreview input[data-ti-sec]").forEach(el => { pick.set(el.dataset.tiSec, byName.get(el.value.trim()) || null); });
       const have = new Map();
-      tdState.items.forEach(x => { const k = tiKey(x); have.set(k, (have.get(k) || 0) + 1); });
+      tdState.items.forEach(x => { const k = tiKey(x); if (!have.has(k)) have.set(k, []); have.get(k).push(x); });
       const plan = { add: [], dup: 0, unmatched: 0 };
       p.rows.forEach(row => {
         if (p.accounts.length > 1 && !ticked.has(row.account)) return;
@@ -213,8 +227,7 @@
         if (!uid) { plan.unmatched++; return; }
         const x = tiTrade(row, uid, byUid.get(uid));
         if (!x) { plan.unmatched++; return; }
-        const k = tiKey(x);
-        if (have.get(k)) { have.set(k, have.get(k) - 1); plan.dup++; return; }
+        if (tiTakeDup(have, x)) { plan.dup++; return; }
         plan.add.push(x);
       });
       plan.add.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.t === "buy" ? -1 : 1);

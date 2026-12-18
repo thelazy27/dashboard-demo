@@ -5,14 +5,10 @@
     // and included in the full backup (backup.js).
     // =========================================================================
     const STORAGE_ACCOUNT_COMPARE_KEY = "dashboard_account_compare_v1";
-    // Swedish rules for 2027, used when settings.js has no "accountTax":
-    // ISK and KF: 30% tax on a standard income of 3.88% (government borrowing rate 30 Nov 2026, 2.88%, plus 1 point) = 1.164% a year.
-    // The first 300 000 SEK of the capital base is tax free per person, for all ISK and KF together.
-    // Depå: 30% on gains and dividends; fund units (also ETFs) also have a standard income of 0.4% of the value on 1 January, taxed at 30%.
-    const AC_RULES = Object.assign({ year: 2027, standardRate: 1.164, taxFree: 300000, gainsTax: 30, fundStandardIncome: 0.4 },
-      SETTINGS.accountTax && typeof SETTINGS.accountTax === "object" ? SETTINGS.accountTax : {});
+    // The tax rules: TAX_RULES in state.js (built-in 2027 rules, "accountTax" in settings.js wins).
+    const AC_RULES = TAX_RULES;
     const AC_DEFAULTS = { start: 50000, monthly: 3000, years: 20, ret: 7, div: 0, fee: 0.3, hold: "funds", other: 0,
-      rate: AC_RULES.standardRate, free: AC_RULES.taxFree, gains: AC_RULES.gainsTax, fundInc: AC_RULES.fundStandardIncome };
+      rate: AC_RULES.standardRate, free: AC_RULES.taxFree, gains: AC_RULES.gainsTax, fundInc: AC_RULES.fundStandardIncome, taxRules: TAX_RULES_STAMP };
     const AC_LIMITS = { start: [0, 1e10], monthly: [0, 1e8], years: [1, 60], ret: [-20, 30], div: [0, 20], fee: [0, 5], other: [0, 1e10],
       rate: [0, 10], free: [0, 1e8], gains: [0, 60], fundInc: [0, 5] };
     const acState = Object.assign({}, AC_DEFAULTS);
@@ -20,7 +16,9 @@
     function acClean(d) {
       const out = Object.assign({}, AC_DEFAULTS);
       if (!d || typeof d !== "object") return out;
+      const sameRules = d.taxRules === TAX_RULES_STAMP; // tax fields saved under other rules give way to the new ones
       Object.keys(AC_LIMITS).forEach(k => {
+        if (!sameRules && ["rate", "free", "gains", "fundInc"].includes(k)) return;
         const n = Number(d[k]);
         if (d[k] !== null && d[k] !== "" && isFinite(n)) out[k] = Math.min(AC_LIMITS[k][1], Math.max(AC_LIMITS[k][0], n));
       });

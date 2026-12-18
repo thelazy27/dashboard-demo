@@ -32,6 +32,16 @@
       if (s.swedishTax === false) SETTINGS.accountTax = false;
       else if (s.swedishTax === true && !SETTINGS.accountTax) SETTINGS.accountTax = {};
     })(SETUP_SAVED.settings);
+    // Swedish tax rules, shared by the Savings Plan, FIRE and the "ISK, KF or depå?" calculator.
+    // Built-in 2027 rules: ISK and KF 30% tax on a standard income of 3.88% (government borrowing rate
+    // 30 Nov 2026, 2.88%, plus 1 point) = 1.164% of the capital base a year; the first 300 000 SEK is tax free
+    // per person, for all ISK and KF together. Depå: 30% on gains and dividends; fund units (also ETFs) also have a
+    // standard income of 0.4% of the value on 1 January. "accountTax" in settings.js wins.
+    const TAX_RULES = Object.assign({ year: 2027, standardRate: 1.164, taxFree: 300000, gainsTax: 30, fundStandardIncome: 0.4 },
+      SETTINGS.accountTax && typeof SETTINGS.accountTax === "object" ? SETTINGS.accountTax : {});
+    // Saved tax fields carry this stamp. When settings.js gets new rules (each December), saved ones from
+    // the old rules are replaced by the new ones instead of staying in the browser for ever.
+    const TAX_RULES_STAMP = [TAX_RULES.year, TAX_RULES.standardRate, TAX_RULES.taxFree, TAX_RULES.gainsTax, TAX_RULES.fundStandardIncome].join("|");
     // Totals are worked out through SEK (the rates kept are USD/SEK and EUR/SEK), so only these three work.
     const HOME_CUR = ["SEK", "USD", "EUR"].includes(String(SETTINGS.homeCurrency).toUpperCase()) ? String(SETTINGS.homeCurrency).toUpperCase() : "SEK";
     const CUR_SHORT = String(SETTINGS.currencyShort || HOME_CUR);

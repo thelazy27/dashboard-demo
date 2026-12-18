@@ -22,10 +22,12 @@
     const tdCur = v => /^([A-Z]{3}|GBp)$/.test(String(v || "")) ? String(v) : null;
 
     // One trade: id, uid, t (buy, sell or div), d (date), q (units) and p (price per unit, in cur),
-    // fx (home currency per unit of cur that day; missing = today's rate), fee (home currency), amt (dividend received, home currency).
+    // fx (home currency per unit of cur that day; missing = today's rate), fee (home currency), amt (dividend received, home currency),
+    // acct (the broker account's name, from an imported file; missing for trades logged by hand).
     function tdCleanItem(x) {
       if (!x || !TD_TYPES.includes(x.t) || !tdDay(x.d) || !isFinite(Number(x.uid))) return null;
       const out = { id: Number(x.id) || 0, uid: Number(x.uid), t: x.t, d: x.d };
+      if (typeof x.acct === "string" && x.acct.trim()) out.acct = x.acct.trim().slice(0, 60);
       if (x.t === "div") { out.amt = tdNum(x.amt); return out.amt ? out : null; }
       out.q = tdNum(x.q); out.p = tdNum(x.p); out.cur = tdCur(x.cur) || HOME_CUR;
       if (!out.q || !out.p) return null;
@@ -86,7 +88,7 @@
       }
       trades.forEach(x => {
         const rate = x.t === "div" ? 1 : tdRate(x.cur, x.fx), gross = x.t === "div" ? x.amt : x.q * x.p * rate, fee = x.fee || 0;
-        rows.push({ id: x.id, t: x.t, d: x.d, q: x.q || 0, home: x.t === "buy" ? -(gross + fee) : gross - (x.t === "sell" ? fee : 0), known: true });
+        rows.push({ id: x.id, t: x.t, d: x.d, q: x.q || 0, home: x.t === "buy" ? -(gross + fee) : gross - (x.t === "sell" ? fee : 0), known: true, acct: x.acct || "" });
       });
       return { rows, held, startQty, short: startQty < -1e-6 ? -startQty : 0 };
     }
