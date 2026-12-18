@@ -33,13 +33,15 @@ colons. Keep the quotes and commas.
 
 | Setting | Choose |
 | --- | --- |
-| `homeCurrency` | `"SEK"`, `"USD"` or `"EUR"`. Portfolio totals, dividends and fees are shown in it. |
+| `homeCurrency` | `"SEK"`, `"USD"`, `"EUR"`, `"NOK"` or `"DKK"`. Portfolio totals, dividends and fees are shown in it. |
+| `taxCountry` | Whose tax rules to use: `"SE"` Sweden (ISK, KF, depå), `"NO"` Norway (aksjesparekonto), `"DK"` Denmark (aktiesparekonto) or `"FI"` Finland (osakesäästötili), each also with a regular account. The setup wizard asks for it too. The rules and their sources are in `js/tax-rules.js`. |
+| `taxRules` | Norway, Denmark and Finland only: change single numbers of the built-in rules, for example `{ "NO": { "shield": 3.9 } }` when Skatteetaten publishes a new shielding rate in January, or `{ "DK": { "askCap": 185000 } }` for a new deposit limit. |
 | `currencyShort` | What chart axes show after a number, for example `"kr"`, `"$"` or `"€"`. |
 | `broker` | `"Avanza"` if you use Avanza, otherwise `""`. This shows or hides the Avanza copy-paste import of holdings and the loan-to-value parts. The trade history import reads both Avanza and Nordnet files either way. |
 | `language` | `"en"` for English or `"sv"` for Swedish. The **Svenska / English** button in the header switches it in your browser too. Most fixed texts are translated; some sentences built from your numbers are still in English. To translate more, add lines to `js/lang-sv.js`. |
 | `iskTax` | `true` to start the Savings Plan with Swedish ISK tax included, `false` if you do not save on an ISK. |
 | `setupWizard` | `true` opens the setup wizard by itself the first time (in a browser with no holdings saved), `false` never by itself. The **Setup** button always works. |
-| `accountTax` | The Swedish tax rules for the Savings Plan (its ISK tax, FIRE and the "ISK, KF or depå?" calculator). Change `standardRate` each December when the new ISK rate is known (2027: `1.164`); tax numbers saved in the browser then switch to the new rules by themselves. `taxFree` is the tax-free amount in SEK (`300000`). Use `false` to hide the calculator, and the K4 tax report on My Portfolio, if you do not pay Swedish tax. |
+| `accountTax` | The Swedish tax rules for the Savings Plan (its ISK tax, FIRE and the "ISK, KF or depå?" calculator). Change `standardRate` each December when the new ISK rate is known (2027: `1.164`); tax numbers saved in the browser then switch to the new rules by themselves. `taxFree` is the tax-free amount in SEK (`300000`). Sweden only. Use `false` to switch off every tax part (the calculator, and the K4 tax report on My Portfolio) if you pay tax in none of the countries in `taxCountry`. |
 | `bufferMonths` | The Emergency fund on the Savings Plan tab: how many months of costs your cash buffer should cover to start with. The starting value is `3`; you can change it on the tab. |
 | `rebalanceAlertPoints` | The rebalancing alert on the Overview: a note when a holding is more than this many percentage points away from the target share you set in My Portfolio > New money > Rebalancing. The starting value is `5`; you can change it in the helper, and `false` turns it off. |
 | `benchmarks` | "Your return vs an index" on the Overview: the funds or ETFs suggested first to compare your return with, by their exact names from Find investments (Funds or ETFs), for example `["Vanguard FTSE All-World UCITS ETF"]`. The first one with a price history is the starting choice. Funds without a Yahoo ticker have no price history and are skipped. |

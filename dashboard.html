@@ -2761,16 +2761,19 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
             <input data-sp="infl" type="number" step="0.1" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
         </div>
         <div class="mt-3 flex flex-wrap items-end gap-3">
-          <label class="flex items-center gap-2 pb-2 text-sm text-slate-200"><input data-sp="isk" type="checkbox" onchange="spInput(this)" class="h-4 w-4 accent-cyan-500"> Saved on an ISK</label>
-          <div id="spTaxFields" class="grid flex-1 gap-3 sm:grid-cols-2 lg:max-w-xl">
+          <label class="flex items-center gap-2 pb-2 text-sm text-slate-200"><input data-sp="isk" type="checkbox" onchange="spInput(this)" class="h-4 w-4 accent-cyan-500"> <span id="spTaxLabel">Saved on an ISK</span></label>
+          <label id="spAcctWrap" class="hidden text-xs text-slate-400">Account type
+            <select id="spAcct" data-sp="acct" onchange="spInput(this)" class="mt-1 block w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"></select></label>
+          <div id="spTaxFields" class="sp-se-tax grid flex-1 gap-3 sm:grid-cols-2 lg:max-w-xl">
           <label class="text-xs text-slate-400">ISK tax (% of the capital base a year)
             <input data-sp="taxRate" type="number" step="0.001" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
           <label class="text-xs text-slate-400">Tax-free amount per person (SEK)
             <input data-sp="free" type="number" step="10000" oninput="spInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-right font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"></label>
           </div>
         </div>
-        <p class="mt-2 text-xs text-slate-400">ISK 2027: 30% tax on a standard income of 3.88% (the government borrowing rate of 2.88% plus 1 point), which is 1.164% a year. The first 300 000 SEK is tax free per person, for all ISK and KF accounts together. The rate changes each year with the government borrowing rate.</p>
-        <p class="mt-1 text-xs text-slate-400">Planning for two? The tax-free amount is per person, so a couple only gets twice as much when the money is split between both people's own ISK or KF accounts. Then use 600 000 here; with everything in one person's name, keep 300 000.</p>
+        <p id="spAcctNote" class="mt-2 text-xs text-slate-400"></p>
+        <p class="sp-se-tax mt-2 text-xs text-slate-400">ISK 2027: 30% tax on a standard income of 3.88% (the government borrowing rate of 2.88% plus 1 point), which is 1.164% a year. The first 300 000 SEK is tax free per person, for all ISK and KF accounts together. The rate changes each year with the government borrowing rate.</p>
+        <p class="sp-se-tax mt-1 text-xs text-slate-400">Planning for two? The tax-free amount is per person, so a couple only gets twice as much when the money is split between both people's own ISK or KF accounts. Then use 600 000 here; with everything in one person's name, keep 300 000.</p>
 
         <h4 class="mt-6 border-t border-slate-800 pt-5 text-sm font-bold text-white">Result</h4>
         <div class="kpi-row mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" id="spCards"></div>
@@ -3109,6 +3112,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
   <script src="settings.js"></script>
   <script src="js/data-fallback.js"></script>
   <script src="js/demo.js"></script>
+  <script src="js/tax-rules.js"></script>
   <script src="js/state.js"></script>
   <script src="js/shared.js"></script>
   <script src="js/winners.js"></script>

@@ -4,13 +4,13 @@
     // (försäljningspris, omkostnadsbelopp, vinst, förlust), for securities held in
     // a regular account (depå). ISK and KF need no K4. Uses the gains from
     // trades.js (average cost method). Shown when the Swedish tax rules are on
-    // ("accountTax" in settings.js, or the setup answers) and the home currency is SEK.
+    // (taxCountry "SE" and "accountTax" in settings.js, or the setup answers) and the home currency is SEK.
     // Which securities are in a depå, and their K4 section, are saved in this
     // browser and in the full backup (backup.js).
     // =========================================================================
     const STORAGE_TAX_REPORT_KEY = "dashboard_tax_report_v1";
     const txState = { year: null, depa: {}, section: {} };
-    const TX_ON = () => HOME_CUR === "SEK" && SETTINGS.accountTax !== false;
+    const TX_ON = () => HOME_CUR === "SEK" && TAX_COUNTRY === "SE";
     const TX_ALL_DEPA = (SETUP_SAVED.settings || {}).account === "depa"; // the setup wizard said everything is in a depå
 
     function txClean(d) {

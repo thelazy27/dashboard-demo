@@ -54,7 +54,8 @@
     }
 
     // Is the ISK tax counted? Only when the plan is on an ISK and the box is ticked.
-    const fiTaxOn = () => Boolean(spState.isk && fiState.iskTax);
+    // Norway, Denmark and Finland use other account rules (tax-rules.js), so this ISK part is off there.
+    const fiTaxOn = () => Boolean(!TAX_GENERIC && spState.isk && fiState.iskTax);
 
     // The amount needed for a yearly spending at a withdrawal rate (both in today's money).
     // With ISK tax: what you take out each year must cover spending + tax, and the tax is
@@ -103,7 +104,7 @@
         else el.value = fiState[k] || (k === "rate" ? FI_DEFAULTS.rate : "");
       });
       const taxWrap = document.getElementById("fiTaxWrap");
-      if (taxWrap) taxWrap.classList.toggle("hidden", !spState.isk);
+      if (taxWrap) taxWrap.classList.toggle("hidden", !spState.isk || TAX_GENERIC);
       const money = v => formatInt(Math.round(v)) + " " + HOME_CUR;
       const spend = fiSpend(), other = Math.min(spend, fiState.other), yearly = (spend - other) * 12;
       const note = document.getElementById("fiSpendNote");
@@ -148,6 +149,13 @@
         }
       }
       tips.push("Public and work pensions usually start in your sixties. If you stop working earlier, your savings must cover the years before that on their own, so only count income under \"Other income\" that you get from the day you stop.");
+      if (TAX_GENERIC && spState.isk) {
+        const def = taxAccountDef(TAX_COUNTRY, spState.acct);
+        tips.push("The yearly taxes of the savings plan (" + (def ? def.short : "your account") + ", " + TAX_COUNTRIES[TAX_COUNTRY].name + ") are counted on the way there. " +
+          (def && def.kind === "yearly" ? "On this account the gain is taxed every year, also after you stop working, so a little more saved gives room for it. " :
+            "When you start taking money out, the gain part of it is taxed, so you may need somewhat more than this number to spend the same after tax. ") +
+          (TAX_RULES.wealthRate > 0 ? "Wealth tax also goes on every year." : ""));
+      }
       if (fiTaxOn()) tips.push("On an ISK the tax (" + formatNum(spState.taxRate, 3) + "% a year of the value above " + formatInt(sekToHome(spState.free)) + " " + HOME_CUR + ", the tax-free amount per person) is paid out of your savings each year, also after you stop working. That is why your number is higher than " + formatNum(100 / rate, 0) + " times a year's spending.");
 
       const th = (t, r) => '<th scope="col" class="px-3 py-2' + (r ? " text-right" : "") + '">' + t + '</th>';

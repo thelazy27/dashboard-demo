@@ -27,7 +27,7 @@ Health check, Currency, Fund overlap, Cheaper funds and Advisor in My Portfolio'
 | My Portfolio | Enter what you own and what you paid, and see value, gain, dividends and fees, with two charts and a quick picker. Then four sections: **Accounts & tax** (put each holding in an account such as ISK, KF or depå and see value, gain and a rough yearly tax per account; log every buy, sale and dividend with the gain on each sale by the average cost method, or import them from Avanza's or Nordnet's transaction file; get the sales of a year ready for the Swedish K4 tax form for a regular account), **Check-up** (too much in one company, sector or country and fund fees per year; how much of your money really moves with the dollar, euro and other currencies; which companies you own several times through different funds and stocks, and do your funds overlap; **Cheaper funds**: what each of your funds and ETFs costs you a year in money, a cheaper one of the same region and kind, what you would keep each year and over 10 years, and whether switching costs tax on that account; advisor feedback with stress tests), **New money** (what to buy with this month's savings, and a rebalancing helper that splits new money toward a target share per holding, with an alert on the Overview when your mix drifts too far from it) and **Dividends** (a 12-month calendar with each expected payment: pay date, ex-date and amount, marked by how sure the estimate is; your passive income: how your yearly dividends have grown and where they could be if you keep saving, and **Received**: the dividends you logged, month by month with one colour per year) |
 | Find investments | **Stocks**, **Funds** and **ETFs**: sortable tables with yield, valuation, fees, returns and risk (ETFs can also be filtered by market), with a side-by-side box and two charts each. Funds also have a **Fund score** (0 to 100 from fee, Sharpe, risk and length of history, with a sortable Score column, the best fund of each kind, and a "Pick one" flag on funds that overlap a higher-scored fund of the same kind) and a **Fee calculator**: what each fund's fee costs you in money over 10 and 20 years for your amount and monthly saving, and the cheaper fund of the same kind. **Winner Finder** ranks every security by what you care about and explains strengths and weaknesses in plain words |
 | Compare | Put up to four securities side by side, with past growth and a simple fair-value (DCF) calculator |
-| Savings Plan | **Goal tracker**: set a goal such as "1 million by 2035" and see if you are on track, ahead or behind. **When can I stop working?** (FIRE, a sub-tab of the goal tracker): the amount you need to live on your savings with the 4% rule, room for the ISK tax included, and the year your plan gets you there in a bad, middle and good case. **Monthly and yearly report**: for one month, what you put in, what the market did, your dividends and goal progress; for one year (the **Year** sub-tab, made for December and January), what you saved, the return, the fees you paid and a rough ISK/KF tax worked out the way Skatteverket does it; both with a "Copy as text" button. **Emergency fund**: how many months of costs your cash buffer covers, and how long until it is full. **Savings plan**: a monthly saving (optionally rising each year with inflation or your salary) with bad, middle and good returns, fees, inflation and ISK tax, shown year by year and as a chart. **ISK, KF or depå?**: which Swedish account type leaves the most after tax for your amounts |
+| Savings Plan | **Goal tracker**: set a goal such as "1 million by 2035" and see if you are on track, ahead or behind. **When can I stop working?** (FIRE, a sub-tab of the goal tracker): the amount you need to live on your savings with the 4% rule, room for the ISK tax included, and the year your plan gets you there in a bad, middle and good case. **Monthly and yearly report**: for one month, what you put in, what the market did, your dividends and goal progress; for one year (the **Year** sub-tab, made for December and January), what you saved, the return, the fees you paid and a rough ISK/KF tax worked out the way Skatteverket does it; both with a "Copy as text" button. **Emergency fund**: how many months of costs your cash buffer covers, and how long until it is full. **Savings plan**: a monthly saving (optionally rising each year with inflation or your salary) with bad, middle and good returns, fees, inflation and ISK tax, shown year by year and as a chart. **ISK, KF or depå?**: which Swedish account type leaves the most after tax for your amounts (for Norway, Denmark and Finland the same calculator compares their tax-favoured account with a regular one, see `taxCountry`) |
 | Plan & simulate | **Watchlists & Simulator**: save watchlists with target prices (price alerts), run a paper portfolio and test it against market drops. **60/40 Builder**: build a growth and dividend mix and see its yield, fees and payouts |
 
 **Data Health** (header button) shows which securities have old or missing data. **Backup** (header button) saves everything in one file and, under **Open in Excel**, downloads your holdings, trades and history as spreadsheet (CSV) files.
@@ -48,7 +48,8 @@ New to GitHub? The [picture guide](docs/GUIDE.md) walks through every step with 
 1. Download or clone this folder (see above).
 2. Double-click `dashboard.html`. It works straight away with the prices saved in the folder.
 3. The first time, a short **setup wizard** asks where you live, which currency to show totals in,
-   your broker and account type (ISK, KF or depå), what you own and how much you save each month.
+   your broker and account type (ISK, KF or depå in Sweden; aksjesparekonto, aktiesparekonto or
+   osakesäästötili in Norway, Denmark and Finland), what you own and how much you save each month.
    Everything is saved in your browser, so you do not have to edit any file. You can open it again
    with **Setup** at the top. (Prefer files? Skip it and edit `settings.js` instead, see below.)
    [docs/GUIDE.md](docs/GUIDE.md) shows each step in pictures.
@@ -68,15 +69,17 @@ step 9 in [SETUP.md](SETUP.md).
 
 Everything that is specific to one country or broker is in `settings.js`. The setup wizard
 (**Setup** at the top of the dashboard) covers the most important ones (`homeCurrency`, `currencyShort`,
-`broker`, `iskTax`, and whether `accountTax` is shown) and saves your answers in the browser, where they
+`broker`, `taxCountry`, `iskTax`, and whether `accountTax` is shown) and saves your answers in the browser, where they
 win over the file. The Python updater and digest only read the file.
 
 ```js
 var DASHBOARD_SETTINGS = {
-  "homeCurrency": "SEK",   // "SEK", "USD" or "EUR": the currency totals are shown in
+  "homeCurrency": "SEK",   // "SEK", "USD", "EUR", "NOK" or "DKK": the currency totals are shown in
   "currencyShort": "kr",   // short form on chart axes, for example "$" or "€"
   "language": "en",       // "en" English or "sv" Swedish (the header button switches it too)
   "broker": "Avanza",      // "Avanza" or ""
+  "taxCountry": "SE",      // tax rules: "SE" Sweden, "NO" Norway, "DK" Denmark or "FI" Finland
+  "taxRules": {},          // change single numbers for NO, DK or FI, e.g. { "NO": { "shield": 3.9 } }
   "iskTax": true,          // Savings Plan starts with Swedish ISK tax on (true) or off (false)
   "accountTax": { "year": 2027, "standardRate": 1.164, "taxFree": 300000, "gainsTax": 30, "fundStandardIncome": 0.4 },
   "monthlyReminder": 25,   // day of the month the saving reminder starts (0 = off)
@@ -96,13 +99,21 @@ var DASHBOARD_SETTINGS = {
 - **broker** set to `"Avanza"` shows the Avanza copy-paste import of holdings and Avanza's loan-to-value
   (belåningsvärde) columns and cards. With `""` those parts are hidden, because the loan values
   are Avanza's own rules. The trade import works for both Avanza and Nordnet files, whatever this says.
+- **taxCountry** picks the tax rules the Savings Plan (its tax, FIRE), the account calculator and
+  Accounts on My Portfolio use. `"SE"` Sweden: ISK, KF and depå. `"NO"` Norway: aksjesparekonto and a
+  regular account (37.84% on gains and dividends after the shielding deduction, plus a note on wealth tax).
+  `"DK"` Denmark: aktiesparekonto (17% on each year's gain, with a deposit limit) and a regular account
+  (27% / 42% share income). `"FI"` Finland: osakesäästötili (only shares, deposit limit, the gain part of a
+  withdrawal is taxed) and a regular account (30% / 34% capital income). The rules, with links to the tax
+  agencies they come from, are in `js/tax-rules.js`; change single numbers with **taxRules**, for example
+  `{ "DK": { "askCap": 185000 } }`. The K4 tax report is only shown for Sweden. Rough estimates, not tax advice.
 - **iskTax** switches Swedish ISK tax on in the Savings Plan tab when it first opens. Set it to
   `false` if you do not save on a Swedish ISK; it can still be switched on or off in the tab.
-- **accountTax** holds the Swedish tax rules for the Savings Plan tab (its ISK tax, FIRE and the
+- **accountTax** holds the Swedish tax rules (Sweden only; the other countries use **taxRules**) for the Savings Plan tab (its ISK tax, FIRE and the
   "ISK, KF or depå?" calculator; when you change them, tax numbers saved in the browser follow): `standardRate` is the ISK and KF tax in percent of the capital base a year (30% of the
   government borrowing rate on 30 November plus 1 point, so it changes every year), `taxFree` the
   tax-free amount in SEK, `gainsTax` the depå tax on gains and dividends, and `fundStandardIncome` the
-  yearly standard income on funds in a depå. Update them each December. Use `false` to hide the calculator and the K4 tax report.
+  yearly standard income on funds in a depå. Update them each December. Use `false` to switch off every tax part (no tax country).
 - **benchmarks** lists the funds or ETFs suggested first in "Your return vs an index" on the
   Overview, by their exact names. The first one with a price history is the starting choice; the list
   there can pick any fund or ETF with a price history. Change it to an index of your own market.

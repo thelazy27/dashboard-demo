@@ -108,7 +108,8 @@
     function renderAccountCompare() {
       const root = document.getElementById("acRoot");
       if (!root) return;
-      if (SETTINGS.accountTax === false) { root.classList.add("hidden"); return; }
+      if (!TAX_COUNTRY) { root.classList.add("hidden"); return; }
+      if (TAX_GENERIC) { renderAccountCompareGeneric(root); return; }
       const cur = '<span class="cur">' + HOME_CUR + '</span>';
       root.innerHTML =
         '<div class="flex flex-wrap items-start justify-between gap-3"><div>' +
@@ -153,6 +154,7 @@
     }
 
     function acRenderResults() {
+      if (TAX_GENERIC) { acRenderResultsGeneric(); return; }
       const p = acState, el = id => document.getElementById(id), sek = v => formatInt(Math.round(v)) + " " + HOME_CUR;
       if (!el("acCards")) return;
       const incBox = document.querySelector('[data-ac="fundInc"]');
@@ -196,6 +198,118 @@
       el("acTable").innerHTML = '<table class="w-full border-collapse text-left text-xs"><thead><tr class="bg-slate-900 text-slate-400">' +
         th("Year") + th("Put in", 1) + th("ISK", 1) + th("KF", 1) + th("Depå, if sold", 1) + th("Depå, not sold", 1) + th("ISK tax so far", 1) + th("KF tax so far", 1) + '</tr></thead><tbody>' +
         rows.map(r => '<tr class="border-t border-slate-800"><td class="px-3 py-2 font-mono text-slate-200">' + r.y + '</td>' + td(r.paid) + td(r.isk) + td(r.kf) + td(r.dpSold) + td(r.dpKeep) + td(r.iskTax) + td(r.kfTax) + '</tr>').join("") +
+        '</tbody></table>';
+    }
+
+    // ---- Norway, Denmark and Finland: the same saving in each of the country's account types (TAX_ACCOUNT in tax-rules.js). ----
+    // Same timing as above: deposits at the start of each month, growth, dividends and fee monthly, yearly taxes at
+    // the end of each year. Each row: what is left if everything is sold or taken out then, and the tax so far.
+    function acSimulateGeneric(p, ret) {
+      const div = Math.min(p.div, Math.max(0, ret + 5)) / 100 / 12;
+      const g = Math.pow(1 + (ret / 100 - div * 12), 1 / 12) - 1, fee = p.fee / 100 / 12;
+      const accts = TAX_COUNTRIES[TAX_COUNTRY].accounts.map(d => ({ def: d, a: taxAccount(d.key, p.hold), tax: 0 }));
+      accts.forEach(x => x.a.deposit(p.start));
+      let paid = p.start;
+      const rows = [];
+      for (let m = 0; m < p.years * 12; m++) {
+        accts.forEach(x => { x.a.deposit(p.monthly); x.a.month(g, div, fee); });
+        paid += p.monthly;
+        if (m % 12 === 11) {
+          const y = (m + 1) / 12, row = { y, paid, accts: {} };
+          accts.forEach(x => {
+            x.tax += x.a.yearEnd();
+            const keep = x.a.value(), exit = x.a.exitTax(y);
+            row.accts[x.def.key] = { keep, sold: keep - exit, tax: x.tax, exit, overflow: x.a.overflowPaid, carry: x.a.carry };
+          });
+          rows.push(row);
+        }
+      }
+      return rows;
+    }
+
+    function renderAccountCompareGeneric(root) {
+      const C = TAX_COUNTRIES[TAX_COUNTRY], R = TAX_RULES, cur = '<span class="cur">' + HOME_CUR + '</span>';
+      const num = (v, d) => formatNum(Number(v) || 0, d === undefined ? 2 : d);
+      const ruleLine = {
+        NO: "Gains and dividends " + num(R.gainsTax) + "% (" + R.year + "), shielding rate " + num(R.shield, 1) + "% a year. Wealth tax " + num(R.wealthRate, 1) + "% above " + formatInt(R.wealthFree) + " NOK, not counted here because it is the same on every account.",
+        DK: "Aktiesparekonto " + num(R.askTax, 0) + "% a year, at most " + formatInt(R.askCap) + " DKK put in. Share income " + num(R.gainsTax, 0) + "% up to " + formatInt(R.upperFrom) + " DKK a year and " + num(R.upperTax, 0) + "% above (" + R.year + ").",
+        FI: "Capital income " + num(R.gainsTax, 0) + "% up to " + formatInt(R.upperFrom) + " EUR a year and " + num(R.upperTax, 0) + "% above. Osakesäästötili at most " + formatInt(R.ostCap) + " EUR put in. " + num(R.divTaxable, 0) + "% of dividends from listed companies is taxed (" + R.year + ")."
+      }[TAX_COUNTRY] || "";
+      root.innerHTML =
+        '<div class="flex flex-wrap items-start justify-between gap-3"><div>' +
+          '<h2 class="text-lg font-bold text-white">' + dhEsc(C.compareTitle) + '</h2>' +
+          '<p class="mt-1 text-xs text-slate-400">The same saving in each account type in ' + C.name + ', and what is left for you after tax. An estimate with fixed returns and the ' + R.year + ' tax rules, not financial advice.</p></div>' +
+          '<div class="flex gap-2"><button type="button" onclick="acFromPlan()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Use the savings plan numbers</button>' +
+          '<button type="button" onclick="acReset()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Reset</button></div></div>' +
+        '<h4 class="mt-4 text-sm font-bold text-white">Your saving</h4>' +
+        '<div class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">' +
+          acField("start", "Starting amount (" + cur + ")", 1000) + acField("monthly", "Saved each month (" + cur + ")", 100) + acField("years", "Years", 1) +
+        '</div>' +
+        '<div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">' +
+          acField("ret", "Return, % a year before fees", 0.1, acHelp("Return", "Total return a year, price change plus dividends, before fees and tax. Long-run world stocks have returned roughly 7% a year before inflation.")) +
+          acField("fee", "Yearly fee (%)", 0.05) +
+          '<label class="text-xs text-slate-400">What you hold ' + acHelp("Funds or stocks", "Some accounts take only some kinds of securities, and some countries tax funds differently from shares. The notes on each card say how.") +
+            '<select data-ac="hold" onchange="acInput(this)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none">' +
+            '<option value="funds">Funds or ETFs</option><option value="stocks">Single stocks</option></select></label>' +
+          acField("div", "Of the return, dividends (% a year)", 0.1, acHelp("Dividends", "In a regular account dividends are taxed the year they are paid; inside a tax-favoured account they are not. Most index funds pay no dividends (put 0).")) +
+        '</div>' +
+        '<h4 class="mt-5 text-sm font-bold text-white">Tax rules (' + R.year + ', change in settings.js, taxRules)</h4>' +
+        '<p class="mt-1 text-xs text-slate-400">' + ruleLine + '</p>' +
+        '<div id="acCards" class="kpi-row mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>' +
+        '<p id="acVerdict" class="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-sm text-slate-200"></p>' +
+        '<h4 class="mt-5 text-sm font-bold text-white">Year by year (' + cur + ', future money, after tax)</h4>' +
+        '<div id="acTable" class="table-scroll mt-2 max-h-96 overflow-auto"></div>' +
+        '<h4 class="mt-5 text-sm font-bold text-white">How each account is taxed</h4>' +
+        '<ul class="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-400">' +
+          C.accounts.map(a => '<li><b class="text-slate-200">' + dhEsc(a.label) + ':</b> ' + dhEsc(a.about) + '</li>').join("") +
+          (C.about ? '<li>' + dhEsc(C.about) + '</li>' : '') +
+          '<li>Left out: taxes on foreign dividends, interest on cash, losses you could set against other gains, and changes in the tax rules. Fees are taken monthly. Real returns go up and down; this is a smooth estimate, not a forecast and not advice.</li>' +
+        '</ul>';
+      root.querySelectorAll("[data-ac]").forEach(el => { el.value = acState[el.dataset.ac]; });
+      acRenderResults();
+    }
+
+    function acRenderResultsGeneric() {
+      const p = acState, el = id => document.getElementById(id), sek = v => formatInt(Math.round(v)) + " " + HOME_CUR;
+      const C = TAX_COUNTRIES[TAX_COUNTRY], rows = acSimulateGeneric(p, p.ret), end = rows[rows.length - 1];
+      const allowed = d => !(d.stocksOnly && p.hold === "funds");
+      const options = C.accounts.map(d => {
+        const e = end.accts[d.key], notes = [];
+        if (!allowed(d)) notes.push("Only single shares can be held here, so with funds this is not an option. Shown for comparison.");
+        if (d.stocksAndFundsOnly && p.hold === "funds") notes.push(TAX_COUNTRY === "NO" ? "Equity funds yes, ETFs no." : "Only shares and equity funds on the tax agency's list.");
+        if (d.kind === "yearly") notes.push("Tax paid along the way " + sek(e.tax) + "; nothing more when you sell.");
+        else notes.push("Tax " + sek(e.exit) + " when you sell or take it out" + (e.tax > 0.5 ? ", plus " + sek(e.tax) + " along the way" : "") + ".");
+        if (e.overflow > 0.5) notes.push(sek(e.overflow) + " is above the limit and goes to a regular account instead (included).");
+        if (d.fundsYearly && p.hold === "funds") notes.push("Most ETFs and accumulating funds are taxed every year on their gain here.");
+        return { key: d.key, label: d.short + (d.kind === "yearly" ? "" : ", sold at the end"), value: e.sold, ok: allowed(d), notes };
+      });
+      const reg = taxRegularAccount(TAX_COUNTRY), regEnd = reg ? end.accts[reg.key] : null;
+      if (regEnd && regEnd.exit > 0.5) options.push({ key: "keep", label: reg.short + ", not sold yet", value: regEnd.keep, ok: false,
+        notes: ["Before the " + sek(regEnd.exit) + " tax that comes when you sell. Shown for comparison only."] });
+      const real = options.filter(o => o.ok && o.key !== "keep"), best = Math.max(...real.map(o => o.value)), worst = Math.min(...real.map(o => o.value));
+      el("acCards").innerHTML = options.map(o => {
+        const isBest = o.ok && Math.abs(o.value - best) < 0.5;
+        return '<div class="rounded-2xl border ' + (isBest ? "border-emerald-500/50" : "border-slate-800") + ' bg-slate-900/75 p-4 shadow-lg">' +
+          '<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"><span class="text-xs font-medium text-slate-400">' + dhEsc(o.label) + '</span>' +
+          (isBest ? '<span class="whitespace-nowrap rounded-lg bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">Most left</span>' :
+            o.ok ? '<span class="whitespace-nowrap rounded-lg bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-300">' + sek(o.value - best) + '</span>' : "") + '</div>' +
+          '<div class="mt-2 font-mono text-2xl font-bold ' + (o.ok || o.key === "keep" ? "text-white" : "text-slate-500") + '">' + sek(o.value) + '</div>' +
+          '<p class="mt-1.5 text-xs text-slate-400">After ' + p.years + ' years, future money. Gain after tax ' + sek(o.value - end.paid) + '.</p>' +
+          o.notes.map(n => '<p class="text-xs text-slate-400">' + n + '</p>').join("") + '</div>';
+      }).join("");
+      const winner = real.find(o => Math.abs(o.value - best) < 0.5);
+      el("acVerdict").textContent = (!winner ? "" : real.length < 2 ? "With funds, only the " + winner.label.replace(/, sold at the end$/, "").toLowerCase() + " is an option here. " :
+        best - worst < 1 ? "With these numbers the accounts leave about the same. " :
+        "With these numbers, the " + winner.label.replace(/, sold at the end$/, "") + " leaves the most: " + sek(best - worst) + " more than the account that leaves the least, after " + p.years + " years (you put in " + sek(end.paid) + "). ") +
+        "This is an estimate, not financial advice.";
+      const th = (t, r) => '<th scope="col" class="px-3 py-2' + (r ? " text-right" : "") + '">' + t + '</th>';
+      const td = v => '<td class="whitespace-nowrap px-3 py-2 text-right font-mono text-slate-200">' + formatInt(Math.round(v)) + '</td>';
+      el("acTable").innerHTML = '<table class="w-full border-collapse text-left text-xs"><thead><tr class="bg-slate-900 text-slate-400">' +
+        th("Year") + th("Put in", 1) + C.accounts.map(d => th(dhEsc(d.short) + (d.kind === "yearly" ? "" : ", if sold"), 1)).join("") + (reg ? th(dhEsc(reg.short) + ", not sold", 1) : "") +
+        C.accounts.map(d => th(dhEsc(d.short) + ": tax in all if sold", 1)).join("") + '</tr></thead><tbody>' +
+        rows.map(r => '<tr class="border-t border-slate-800"><td class="px-3 py-2 font-mono text-slate-200">' + r.y + '</td>' + td(r.paid) +
+          C.accounts.map(d => td(r.accts[d.key].sold)).join("") + (reg ? td(r.accts[reg.key].keep) : "") +
+          C.accounts.map(d => td(r.accts[d.key].tax + r.accts[d.key].exit)).join("") + '</tr>').join("") +
         '</tbody></table>';
     }
 

@@ -4,6 +4,19 @@
     // add a line "English text": "Svensk text". Keep numbers, names and code out of it.
     // =========================================================================
     var LANG_SV = {
+      // Tax rules per country (js/tax-rules.js, setup wizard, Savings Plan, account calculator)
+      "Norway": "Norge",
+      "Denmark": "Danmark",
+      "Finland": "Finland",
+      "Norwegian kroner (NOK)": "Norska kronor (NOK)",
+      "Danish kroner (DKK)": "Danska kronor (DKK)",
+      "Account type": "Kontotyp",
+      "Aksjesparekonto or regular account?": "Aksjesparekonto eller vanligt konto?",
+      "Aktiesparekonto or regular account?": "Aktiesparekonto eller vanligt konto?",
+      "Osakesäästötili or regular account?": "Osakesäästötili eller vanligt konto?",
+      "How each account is taxed": "Så beskattas varje konto",
+      "This decides which tax rules the Savings Plan uses. Rules for Sweden (ISK, KF, depå), Norway (aksjesparekonto), Denmark (aktiesparekonto) and Finland (osakesäästötili) are built in; for other countries the tax parts are switched off.": "Det avgör vilka skatteregler Sparplanen använder. Regler för Sverige (ISK, KF, depå), Norge (aksjesparekonto), Danmark (aktiesparekonto) och Finland (osakesäästötili) finns inbyggda; för andra länder stängs skattedelarna av.",
+      "There are no built-in tax rules for this country yet, so the tax parts and the account calculator are switched off. Savings projections are shown before tax.": "Det finns inga inbyggda skatteregler för det här landet än, så skattedelarna och kontokalkylatorn är avstängda. Sparprognoser visas före skatt.",
       // Overview: Your money steps (js/money-steps.js)
       "Your money steps": "Dina ekonomiska steg",
       "A common order": "En vanlig ordning",

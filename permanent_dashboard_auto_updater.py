@@ -1283,8 +1283,10 @@ def create_backup(html_path: Path, backup_dir: Path, keep_last: int = 10) -> Opt
 
 
 def live_fx_rates(rows: List[Dict[str, Any]]) -> Dict[str, float]:
-    """SEK per unit for USD, EUR and every other currency a stock or ETF trades in, e.g. {"USDSEK": 10.5}."""
-    currencies = ["USD", "EUR", *sorted({major_currency(r.get("currency") or "SEK") for r in rows} - {"SEK", "USD", "EUR"})]
+    """SEK per unit for USD, EUR, NOK, DKK (home currencies the dashboard can show) and every other currency
+    a stock or ETF trades in, e.g. {"USDSEK": 10.5}."""
+    homes = ["USD", "EUR", "NOK", "DKK"]
+    currencies = [*homes, *sorted({major_currency(r.get("currency") or "SEK") for r in rows} - {"SEK", *homes})]
     rates = {f"{c}SEK": get_fx_rate(c, "SEK") for c in currencies}
     return {pair: round(rate, 4) for pair, rate in rates.items() if rate}
 

@@ -1,7 +1,7 @@
 // Your settings. Edit the values after the colons, save, then reload the dashboard.
 // The Python updater and digest read this file too. Keep the quotes and commas as they are.
 var DASHBOARD_SETTINGS = {
-  // The currency your portfolio totals, dividends and fees are shown in: "SEK", "USD" or "EUR".
+  // The currency your portfolio totals, dividends and fees are shown in: "SEK", "USD", "EUR", "NOK" or "DKK".
   // Prices of single securities stay in their own currency.
   "homeCurrency": "SEK",
 
@@ -31,6 +31,17 @@ var DASHBOARD_SETTINGS = {
   // Leave it out to pick by home currency (USD = "en", otherwise "sv").
   "csvStyle": "sv",
 
+  // The country whose tax rules the Savings Plan, the account calculator and Accounts on My Portfolio use:
+  // "SE" Sweden (ISK, KF, depå), "NO" Norway (aksjesparekonto, regular account), "DK" Denmark (aktiesparekonto,
+  // regular account) or "FI" Finland (osakesäästötili, regular account). The rules are in js/tax-rules.js.
+  // The K4 tax report is only for Sweden. The Setup button can pick the country in the browser instead.
+  "taxCountry": "SE",
+
+  // Norway, Denmark and Finland: change single numbers of their built-in rules here, for example
+  // "taxRules": { "NO": { "shield": 3.9 }, "DK": { "askCap": 185000 } }. The names are in js/tax-rules.js.
+  // Sweden's rules are in "accountTax" below.
+  "taxRules": {},
+
   // Savings Plan tab: start with Swedish ISK tax switched on (true) or off (false).
   // Leave it off if you do not save on a Swedish investeringssparkonto.
   "iskTax": true,
@@ -40,7 +51,8 @@ var DASHBOARD_SETTINGS = {
   // It changes every year: 30% of (the government borrowing rate on 30 November the year before + 1 point).
   // taxFree = tax-free capital base in SEK per person, for all ISK and KF together (300 000 from 2026).
   // gainsTax = depå tax on gains and dividends in %. fundStandardIncome = depå standard income on funds and ETFs, % of the value on 1 January.
-  // Use false instead of the { ... } to hide the calculator, and the K4 tax report on My Portfolio, if you do not pay Swedish tax.
+  // Use false instead of the { ... } to hide the calculator, and the K4 tax report on My Portfolio, if you pay tax in none
+  // of the countries above (taxCountry); every tax part is then switched off.
   "accountTax": { "year": 2027, "standardRate": 1.164, "taxFree": 300000, "gainsTax": 30, "fundStandardIncome": 0.4 },
 
   // Savings Plan tab, Emergency fund: how many months of costs your cash buffer should cover to start with.

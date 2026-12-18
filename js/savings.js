@@ -6,8 +6,11 @@
     const STORAGE_SAVINGS_KEY = "dashboard_savings_plan_v1";
     // ISK tax rate and tax-free amount come from TAX_RULES (state.js, "accountTax" in settings.js).
     // taxRules is the stamp of the rules they were saved under: saved values from older rules are replaced.
+    // Norway, Denmark and Finland (TAX_GENERIC): "isk" means "include tax" and acct is the account type from tax-rules.js.
+    const SP_ACCTS = TAX_GENERIC ? TAX_COUNTRIES[TAX_COUNTRY].accounts.map(a => a.key) : [];
     const SP_DEFAULTS = { start: 0, monthly: 3000, years: 20, goal: 1000000, source: "custom", ret: 7, spread: 3, fee: 0.3,
-      infl: 2, raise: 0, raiseInfl: false, isk: SETTINGS.iskTax !== false, taxRate: TAX_RULES.standardRate, free: TAX_RULES.taxFree, taxRules: TAX_RULES_STAMP };
+      infl: 2, raise: 0, raiseInfl: false, isk: TAX_GENERIC || SETTINGS.iskTax !== false, taxRate: TAX_RULES.standardRate || 0, free: TAX_RULES.taxFree || 0, taxRules: TAX_RULES_STAMP,
+      acct: TAX_GENERIC ? (SP_ACCTS.includes((SETUP_SAVED.settings || {}).account) ? SETUP_SAVED.settings.account : SP_ACCTS[0]) : "" };
     const SP_SCENARIOS = [["bad", "Bad", "#eb6263"], ["mid", "Middle", "#338ced"], ["good", "Good", "#00a888"]];
     const SP_FIELDS = ["start", "monthly", "years", "goal", "ret", "spread", "fee", "infl", "raise", "taxRate", "free"];
     const spState = Object.assign({}, SP_DEFAULTS);
@@ -23,6 +26,7 @@
       out.raiseInfl = Boolean(d.raiseInfl);
       out.isk = d.isk === undefined ? SP_DEFAULTS.isk : Boolean(d.isk);
       out.source = typeof d.source === "string" ? d.source : "custom";
+      if (TAX_GENERIC && SP_ACCTS.includes(d.acct)) out.acct = d.acct;
       return out;
     }
 
@@ -69,7 +73,11 @@
     // on a quarter of (value at the start of each quarter + deposits during the year), above the tax-free amount.
     // years may be a fraction (whole months); a part year at the end gets a last row without ISK tax.
     // everyMonth: a row after every month instead of every year (the goal tracker's check-ins).
+    // Norway, Denmark and Finland (tax ticked): the account model from tax-rules.js instead of ISK tax. Taxes paid along
+    // the way (Denmark's aktiesparekonto every year, Norway's wealth tax) come off the value; the tax that would come
+    // if everything were sold or taken out is in "exit" (today's money), not taken off.
     function spSimulate(p, grossRet, years, monthly, everyMonth) {
+      if (TAX_GENERIC && p.isk) return spSimulateGeneric(p, grossRet, years, monthly, everyMonth);
       const g = Math.pow(1 + grossRet / 100, 1 / 12) - 1, feeM = p.fee / 100 / 12, infl = 1 + p.infl / 100, free = sekToHome(p.free), up = 1 + spRaise(p) / 100; // the tax-free amount is set in SEK by law
       // dep, fees and tax are summed in today's money, like "real", so the columns can be compared.
       let v = p.start, dep = p.start, depPaid = p.start, fees = 0, tax = 0, qSum = 0, yDep = 0;
@@ -92,6 +100,31 @@
         if (everyMonth || m % 12 === 11 || m === months - 1) {
           const y = (m + 1) / 12;
           rows.push({ y, v, real: v / Math.pow(infl, y), dep, depPaid, fees, tax, mon });
+        }
+      }
+      return rows;
+    }
+    function spSimulateGeneric(p, grossRet, years, monthly, everyMonth) {
+      const g = Math.pow(1 + grossRet / 100, 1 / 12) - 1, feeM = p.fee / 100 / 12, infl = 1 + p.infl / 100, up = 1 + spRaise(p) / 100;
+      const acct = taxAccount(p.acct, "funds");
+      acct.deposit(p.start);
+      let v = acct.value(), dep = p.start, depPaid = p.start, fees = 0, tax = 0, mon = monthly, wealth = 0;
+      const rows = [{ y: 0, v, real: v, dep, depPaid, fees, tax, mon, exit: acct.exitTax(0) }];
+      const months = Math.round(years * 12);
+      for (let m = 0; m < months; m++) {
+        mon = monthly * Math.pow(up, Math.floor(m / 12));
+        acct.deposit(mon); dep += mon / Math.pow(infl, m / 12); depPaid += mon;
+        const f = acct.month(g, 0, feeM); fees += f / Math.pow(infl, (m + 1) / 12);
+        if (m % 12 === 11) {
+          let t = acct.yearEnd();
+          const w = taxWealth(acct.value(), TAX_RULES, taxToHome);
+          if (w > 0) { acct.pay(w); wealth += w / Math.pow(infl, (m + 1) / 12); } // paid from the savings
+          tax += (t + w) / Math.pow(infl, (m + 1) / 12);
+        }
+        v = acct.value();
+        if (everyMonth || m % 12 === 11 || m === months - 1) {
+          const y = (m + 1) / 12;
+          rows.push({ y, v, real: v / Math.pow(infl, y), dep, depPaid, fees, tax, mon, wealth, exit: acct.exitTax(y) / Math.pow(infl, y), overflow: acct.overflowPaid });
         }
       }
       return rows;
@@ -140,6 +173,7 @@
     window.spInput = el => {
       const k = el.dataset.sp;
       if (k === "isk" || k === "raiseInfl") spState[k] = el.checked;
+      else if (k === "acct") spState.acct = el.value;
       else {
         const v = el.value === "" ? NaN : Number(el.value);
         if (!isFinite(v)) return;
@@ -148,7 +182,7 @@
       }
       Object.assign(spState, spClean(spState));
       spSave();
-      if (k === "raiseInfl") { renderSavingsPlan(); return; }
+      if (k === "raiseInfl" || k === "acct") { renderSavingsPlan(); return; }
       spRenderResults();
       if (k === "ret" || k === "fee") { const s = document.getElementById("spSource"); if (s) s.value = "custom"; spRenderSourceNote(); }
     };
@@ -183,6 +217,7 @@
       const root = document.getElementById("view-savings");
       if (!root) return;
       spFillOptions();
+      spTaxUi();
       root.querySelectorAll("[data-sp]").forEach(el => {
         const k = el.dataset.sp;
         if (k === "isk" || k === "raiseInfl") el.checked = spState[k]; else el.value = spState[k];
@@ -191,9 +226,25 @@
       spRenderResults();
     }
 
+    // The tax row: Sweden's ISK fields, or for Norway, Denmark and Finland a choice of account and what it means.
+    function spTaxUi() {
+      const sel = document.getElementById("spAcct"), label = document.getElementById("spTaxLabel");
+      if (!sel) return;
+      document.querySelectorAll(".sp-se-tax").forEach(el => el.classList.toggle("hidden", TAX_GENERIC));
+      document.getElementById("spAcctWrap")?.classList.toggle("hidden", !TAX_GENERIC);
+      if (!TAX_GENERIC) return;
+      const C = TAX_COUNTRIES[TAX_COUNTRY], def = taxAccountDef(TAX_COUNTRY, spState.acct);
+      if (label) label.textContent = "Include tax (" + C.name + ", " + TAX_RULES.year + " rules)";
+      sel.innerHTML = C.accounts.map(a => '<option value="' + a.key + '">' + dhEsc(a.label) + '</option>').join("");
+      const note = document.getElementById("spAcctNote");
+      if (note) note.textContent = (def ? def.about + " " : "") + (C.about ? C.about + " " : "") +
+        "The plan takes the yearly taxes off as they come and shows the tax due if you sold everything at the end separately. It counts the whole return as growth (no dividends paid out). Change the rules in settings.js (taxRules). A rough estimate, not tax advice.";
+    }
+
     function spRenderResults() {
       const p = spState, el = id => document.getElementById(id), sek = v => formatInt(Math.round(v)) + " " + HOME_CUR;
       el("spTaxFields").classList.toggle("opacity-50", !p.isk);
+      document.getElementById("spAcct")?.classList.toggle("opacity-50", !p.isk);
       const raise = spRaise(p), raiseBox = document.querySelector('[data-sp="raise"]');
       if (raiseBox) { raiseBox.disabled = p.raiseInfl; raiseBox.classList.toggle("opacity-50", p.raiseInfl); if (p.raiseInfl) raiseBox.value = raise; }
       el("spRaiseNote").textContent = raise > 0 ? "The monthly saving rises " + formatNum(raise, 1) + "% a year: " + sek(p.monthly) + " a month the first year, " +
@@ -212,13 +263,14 @@
           '<div class="mt-2 flex items-baseline gap-2"><span class="font-mono text-2xl font-bold text-white">' + sek(r.end.real) + '</span></div>' +
           '<p class="mt-1.5 text-xs text-slate-400">In today\'s money after ' + p.years + ' years. ' + sek(r.end.v) + ' in future money.</p>' +
           '<p class="text-xs text-slate-400">' + (r.goalYear === null ? "Goal not reached within 60 years." : "Goal reached after " + r.goalYear + (r.goalYear === 1 ? " year." : " years.")) +
-          (r.needed > 0 ? " To reach it in " + p.years + " years, " + (raise > 0 ? "start at " : "save ") + sek(r.needed) + " a month." : "") + '</p></div>';
+          (r.needed > 0 ? " To reach it in " + p.years + " years, " + (raise > 0 ? "start at " : "save ") + sek(r.needed) + " a month." : "") + '</p>' +
+          (r.end.exit > 0.5 ? '<p class="text-xs text-slate-400">If you sold everything then: about ' + sek(r.end.exit) + ' tax, ' + sek(r.end.real - r.end.exit) + ' left (today\'s money).</p>' : "") + '</div>';
       }).join("");
       el("spCards").innerHTML = cards +
         '<div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 shadow-lg"><div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"><span class="text-xs font-medium text-slate-400">You put in</span></div>' +
         '<div class="mt-2 flex items-baseline gap-2"><span class="font-mono text-2xl font-bold text-white">' + sek(deposited) + '</span></div>' +
         '<p class="mt-1.5 text-xs text-slate-400">In today\'s money. You transfer ' + sek(paid) + ' in total.</p>' +
-        '<p class="text-xs text-slate-400">Middle case: fees ' + sek(runs[1].end.fees) + ', ISK tax ' + sek(runs[1].end.tax) + ' over ' + p.years + ' years, in today\'s money.</p></div>';
+        '<p class="text-xs text-slate-400">Middle case: fees ' + sek(runs[1].end.fees) + ', ' + (TAX_GENERIC ? "tax paid along the way " : "ISK tax ") + sek(runs[1].end.tax) + ' over ' + p.years + ' years, in today\'s money.</p></div>';
 
       const th = (t, r) => '<th scope="col" class="px-3 py-2' + (r ? " text-right" : "") + '">' + t + '</th>';
       const td = t => '<td class="whitespace-nowrap px-3 py-2 text-right font-mono text-slate-200">' + t + '</td>';
@@ -229,11 +281,19 @@
       el("spAssumptions").textContent = "Returns after the " + formatNum(p.fee, 2) + "% fee: bad " + formatNum(runs[0].net, 1) + "%, middle " + formatNum(runs[1].net, 1) + "%, good " + formatNum(runs[2].net, 1) +
         "% a year, before tax and inflation. All amounts, also what you put in, are in today's money with " + formatNum(p.infl, 1) + "% inflation a year" +
         (raise > 0 ? "; only the monthly saving is the amount you transfer that year. " : ". ") +
-        (p.isk ? "ISK tax " + formatNum(p.taxRate, 3) + "% a year of the capital base above " + formatInt(p.free) + " SEK" + (HOME_CUR !== "SEK" ? " (" + formatInt(sekToHome(p.free)) + " " + HOME_CUR + ")" : "") + " (tax free per person), the " + TAX_RULES.year + " rule kept for every year." : "No tax included.") +
+        (TAX_GENERIC ? (p.isk ? spGenericTaxText(p, runs[1]) : "No tax included.") : p.isk ? "ISK tax " + formatNum(p.taxRate, 3) + "% a year of the capital base above " + formatInt(p.free) + " SEK" + (HOME_CUR !== "SEK" ? " (" + formatInt(sekToHome(p.free)) + " " + HOME_CUR + ")" : "") + " (tax free per person), the " + TAX_RULES.year + " rule kept for every year." : "No tax included.") +
         " Real returns go up and down from year to year; this is a smooth estimate, not a forecast.";
       spDraw(runs, p);
       if (typeof gtRender === "function") gtRender(); // the goal tracker uses the same monthly saving and returns
       if (typeof renderFire === "function") renderFire(); // so does "When can I stop working?"
+    }
+
+    function spGenericTaxText(p, mid) {
+      const def = taxAccountDef(TAX_COUNTRY, p.acct), money = v => formatInt(Math.round(v)) + " " + HOME_CUR;
+      let t = "Tax: " + (def ? def.short : "") + " (" + TAX_COUNTRIES[TAX_COUNTRY].name + "), the " + TAX_RULES.year + " rules kept for every year.";
+      if (mid.end.wealth > 0.5) t += " Includes " + money(mid.end.wealth) + " wealth tax in the middle case (on these savings only, as if you had no other wealth or debt).";
+      if (mid.end.overflow > 0.5) t += " " + money(mid.end.overflow) + " is more than the account's limit and goes to a regular account instead.";
+      return t;
     }
 
     function spDraw(runs, p) {

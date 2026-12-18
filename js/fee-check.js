@@ -63,15 +63,19 @@
     }
 
     // Tax when you sell to switch, from the holding's account (accounts.js).
+    const acc0 = uid => typeof axOf === "function" ? axOf(uid) : null;
     function fkTaxNote(uid, gain, save) {
-      const swedish = HOME_CUR === "SEK" && SETTINGS.accountTax !== false;
+      const swedish = HOME_CUR === "SEK" && TAX_COUNTRY === "SE";
+      const def = TAX_GENERIC && acc0(uid) ? taxAccountDef(TAX_COUNTRY, acc0(uid).type) : null; // Norway, Denmark, Finland
       const acc = typeof axOf === "function" ? axOf(uid) : null;
       const esc = typeof dhEsc === "function" ? dhEsc : String;
       const name = acc ? '<span class="text-slate-400">' + esc(acc.name) + ':</span> ' : '';
-      if (!swedish || !acc) return { html: '<span>Selling may be taxed, depending on the account. Check before you switch.</span>', tax: 0 };
+      if (def && !def.regular) return { html: name + '<span class="text-emerald-300">No tax when you switch inside the ' + esc(def.short) + '.</span>' +
+        (def.stocksOnly ? ' <span>It holds only shares, though.</span>' : def.stocksAndFundsOnly ? ' <span>Check that the new fund is allowed on it.</span>' : ''), tax: 0 };
+      if (!(swedish || def) || !acc) return { html: '<span>Selling may be taxed, depending on the account. Check before you switch.</span>', tax: 0 };
       if (acc.type === "isk" || acc.type === "kf") return { html: name + '<span class="text-emerald-300">No tax when you switch inside an ISK or KF.</span>', tax: 0 };
-      if (acc.type === "depa") {
-        const rate = Number(TAX_RULES.gainsTax) || 0;
+      if (acc.type === "depa" || def) {
+        const rate = Number(TAX_RULES.gainsTax) || 0; // the lower rate where there are two (Denmark, Finland)
         if (gain === null) return { html: name + '<span class="text-amber-200">Regular account: selling taxes the gain</span> <span class="font-mono">(' + formatNum(rate, 0) + '%)</span><span>. Add what you paid to see how much.</span>', tax: 0 };
         if (gain <= 0) return { html: name + '<span>Regular account, but no gain today, so no tax on the sale. A loss can lower the tax on other gains.</span>', tax: 0 };
         const tax = gain * rate / 100;

@@ -121,17 +121,19 @@ def currency(a, kind):
 
 
 def read_home_currency(folder):
-    """homeCurrency from settings.js: SEK, USD or EUR (SEK if the file or value is missing)."""
+    """homeCurrency from settings.js: SEK, USD, EUR, NOK or DKK (SEK if the file or value is missing)."""
     try:
         text = (folder / "settings.js").read_text(encoding="utf-8")
         m = re.search(r'"homeCurrency"\s*:\s*"([A-Za-z]{3})"', text)
         cur = m.group(1).upper() if m else "SEK"
     except OSError:
         cur = "SEK"
-    return cur if cur in ("SEK", "USD", "EUR") else "SEK"
+    return cur if cur in ("SEK", "USD", "EUR", "NOK", "DKK") else "SEK"
 
 
 HOME = "SEK"  # set in main() from settings.js
+LIVE_FX = {}  # SEK per unit of other currencies, e.g. {"NOK": 0.95}, set in main() from the data file
+FX_FALLBACK_SEK = {"GBP": 13.5, "CHF": 12.0, "DKK": 1.5, "NOK": 0.95}
 
 
 def build_positions(assets, items, usd, eur):
@@ -141,7 +143,7 @@ def build_positions(assets, items, usd, eur):
             continue
         kind, a = assets[uid]
         price = num(a.get("nav") if kind == "Fund" else a.get("price"))
-        sek_per = {"USD": usd, "EUR": eur}
+        sek_per = {**FX_FALLBACK_SEK, **LIVE_FX, "USD": usd, "EUR": eur}
         fx = sek_per.get(currency(a, kind).upper(), 1.0) / sek_per.get(HOME, 1.0)  # to the home currency
         value = (price or 0) * qty * fx
         yld = num(a.get("divYield"), 0)
@@ -291,6 +293,7 @@ def main():
         for obj in rows:
             assets[int(obj["id"])] = (kind, obj)
     live = ((external or {}).get("meta") or {}).get("fx") or {}
+    LIVE_FX.update({k[:3]: float(v) for k, v in live.items() if k.endswith("SEK") and v})
     items, usd, eur, source, missing = get_holdings(html, html_path.parent / "portfolio.json", assets, live)
     pos = build_positions(assets, items, usd, eur)
     total = sum(p["value"] for p in pos)

@@ -7,18 +7,21 @@
     // settings.js has "setupWizard": false. The Setup button in the header reopens it.
     // =========================================================================
     const SU_STEPS = ["Welcome", "Country and currency", "Broker and account", "Your holdings", "Monthly saving", "Done"];
+    // Countries with built-in tax rules (js/tax-rules.js) have tax: true; for the rest the tax parts are switched off.
     const SU_COUNTRIES = {
-      SE: { label: "Sweden", cur: "SEK", short: "kr" },
+      SE: { label: "Sweden", cur: "SEK", short: "kr", tax: true },
+      NO: { label: "Norway", cur: "NOK", short: "kr", tax: true },
+      DK: { label: "Denmark", cur: "DKK", short: "kr", tax: true },
+      FI: { label: "Finland", cur: "EUR", short: "€", tax: true },
       EU: { label: "Another euro country", cur: "EUR", short: "€" },
       US: { label: "United States", cur: "USD", short: "$" },
       OTHER: { label: "Somewhere else", cur: "USD", short: "$" }
     };
-    const SU_ACCOUNTS = [
-      ["isk", "ISK (investeringssparkonto)", "No tax on gains or dividends. Instead a small yearly tax on the value (about 1.2% of it in 2027, the first 300 000 kr are tax free)."],
-      ["kf", "KF (kapitalförsäkring)", "Taxed like an ISK, but owned through an insurance company. Common for saving for children or for foreign shares."],
-      ["depa", "Depå (aktie- och fondkonto)", "Ordinary account: 30% tax on gains when you sell and on dividends. Losses can be set against gains."],
-      ["mix", "A mix of these", "The Savings Plan then starts with ISK tax on. You can switch it there, and compare the three on the Savings Plan tab."]
-    ];
+    const SU_CURRENCIES = [["SEK", "Swedish kronor (SEK)", "kr"], ["NOK", "Norwegian kroner (NOK)", "kr"], ["DKK", "Danish kroner (DKK)", "kr"], ["EUR", "Euro (EUR)", "€"], ["USD", "US dollars (USD)", "$"]];
+    // The account types of a country (tax-rules.js), plus "a mix of these".
+    const suAccounts = country => (TAX_COUNTRIES[country] ? TAX_COUNTRIES[country].accounts.map(a => [a.key, a.label, a.about]) : []).concat([["mix", "A mix of these",
+      country === "SE" ? "The Savings Plan then starts with ISK tax on. You can switch it there, and compare the three on the Savings Plan tab."
+        : "The Savings Plan then starts with the " + ((taxSpecialAccount(country) || {}).short || "tax-favoured account") + ". You can switch it there, and compare the accounts on the Savings Plan tab."]]);
     const su = { step: 0, answers: null, search: "", changed: false };
 
     const suEsc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -29,9 +32,11 @@
     function suStartAnswers() {
       const s = SETUP_SAVED.settings;
       const cur = HOME_CUR;
-      const country = s.swedishTax === false ? (cur === "EUR" ? "EU" : cur === "USD" ? "US" : "OTHER") : (cur === "SEK" ? "SE" : cur === "EUR" ? "EU" : "US");
+      const country = TAX_COUNTRY && TAX_COUNTRY !== "SE" ? TAX_COUNTRY
+        : !TAX_COUNTRY ? (cur === "EUR" ? "EU" : cur === "USD" ? "US" : "OTHER") : (cur === "SEK" ? "SE" : cur === "EUR" ? "EU" : "US");
+      const keys = suAccounts(country).map(x => x[0]);
       return { country, homeCurrency: cur, currencyShort: CUR_SHORT, avanza: USES_AVANZA, broker: USES_AVANZA ? "" : String(SETTINGS.broker || ""),
-        account: s.account ? s.account : (SETTINGS.iskTax === false && s.swedishTax !== false ? "depa" : "isk"),
+        account: keys.includes(s.account) ? s.account : country === "SE" ? (SETTINGS.iskTax === false && s.swedishTax !== false ? "depa" : "isk") : (keys[0] || ""),
         monthly: Math.round(typeof bnState !== "undefined" ? bnState.monthly : 3000) };
     }
 
@@ -59,10 +64,10 @@
 
     function suSaveAnswers(withSettings) {
       const prev = SETUP_SAVED.settings;
-      const a = su.answers, sweden = a.country === "SE";
+      const a = su.answers, sweden = a.country === "SE", taxed = Boolean(SU_COUNTRIES[a.country].tax);
       const settings = withSettings ? {
         homeCurrency: a.homeCurrency, currencyShort: a.currencyShort, broker: a.avanza ? "Avanza" : a.broker,
-        swedishTax: sweden, account: sweden ? a.account : "", iskTax: sweden && a.account !== "depa"
+        taxCountry: taxed ? a.country : "", swedishTax: sweden, account: taxed ? a.account : "", iskTax: sweden && a.account !== "depa"
       } : prev;
       try { localStorage.setItem(STORAGE_SETUP_KEY, JSON.stringify({ done: true, settings })); } catch (e) { console.warn("Could not save the setup answers:", e); }
     }
@@ -80,7 +85,10 @@
       if (typeof bnSetMonthly === "function") bnSetMonthly(a.monthly);
       if (typeof spState !== "undefined") {
         spState.monthly = a.monthly;
-        if (a.country === "SE") spState.isk = a.account !== "depa"; else spState.isk = false;
+        const def = taxAccountDef(a.country, a.account);
+        if (a.country === "SE") spState.isk = a.account !== "depa";
+        else if (SU_COUNTRIES[a.country].tax) { spState.isk = true; spState.acct = def ? a.account : ((taxSpecialAccount(a.country) || {}).key || ""); }
+        else spState.isk = false;
         spSave();
       }
       let after = null;
@@ -101,9 +109,11 @@
         a.homeCurrency = SU_COUNTRIES[value].cur;
         a.currencyShort = SU_COUNTRIES[value].short;
         if (value !== "SE") a.avanza = false;
+        const keys = suAccounts(value).map(x => x[0]);
+        if (!keys.includes(a.account)) a.account = keys[0] || "";
       } else if (key === "homeCurrency") {
         a.homeCurrency = value;
-        a.currencyShort = { SEK: "kr", USD: "$", EUR: "€" }[value];
+        a.currencyShort = (SU_CURRENCIES.find(c => c[0] === value) || [0, 0, value])[2];
       } else if (key === "avanza") a.avanza = value === "yes";
       else if (key === "broker") { a.broker = String(value).slice(0, 40); return; }
       else if (key === "account") a.account = value;
@@ -193,20 +203,20 @@
           '<li>💾 <strong class="text-white">Keep a copy:</strong> because it lives in the browser, make a backup file now and then ("Save full backup" at the bottom of the Overview).</li>' +
           '<li>ℹ️ <strong class="text-white">A tool, not advice:</strong> the dashboard shows numbers and ideas. Decisions about your money are yours.</li></ul>';
         case 1: return '<h3 class="text-lg font-bold text-white">Where do you live and pay tax?</h3>' +
-          '<p class="mt-1 text-sm text-slate-400">This decides which tax rules the Savings Plan uses. Swedish rules (ISK, KF, depå) are built in; for other countries the tax parts are switched off.</p>' +
+          '<p class="mt-1 text-sm text-slate-400">This decides which tax rules the Savings Plan uses. Rules for Sweden (ISK, KF, depå), Norway (aksjesparekonto), Denmark (aktiesparekonto) and Finland (osakesäästötili) are built in; for other countries the tax parts are switched off.</p>' +
           '<div class="mt-4 grid gap-2 sm:grid-cols-2">' + Object.entries(SU_COUNTRIES).map(([k, c]) => suChoice("country", k, c.label, a.country === k)).join("") + '</div>' +
           '<h3 class="mt-6 text-base font-bold text-white">Which currency should totals be shown in?</h3>' +
           '<p class="mt-1 text-sm text-slate-400">Your portfolio value, dividends and fees are added up in this currency. Single prices stay in their own currency (a US share stays in dollars).</p>' +
-          '<div class="mt-3 grid gap-2 sm:grid-cols-3">' + [["SEK", "Swedish kronor (SEK)"], ["EUR", "Euro (EUR)"], ["USD", "US dollars (USD)"]].map(([c, l]) => suChoice("homeCurrency", c, l, a.homeCurrency === c)).join("") + '</div>';
+          '<div class="mt-3 grid gap-2 sm:grid-cols-3">' + SU_CURRENCIES.map(([c, l]) => suChoice("homeCurrency", c, l, a.homeCurrency === c)).join("") + '</div>';
         case 2: {
           let html = '<h3 class="text-lg font-bold text-white">Which broker do you use?</h3>' +
             '<p class="mt-1 text-sm text-slate-400">With Avanza you get a copy-paste import of your holdings and Avanza\'s loan-to-value (belåningsvärde) columns. With another broker those parts are hidden.</p>' +
             '<div class="mt-4 grid gap-2 sm:grid-cols-2">' + suChoice("avanza", "yes", "Avanza", a.avanza) + suChoice("avanza", "no", "Another broker", !a.avanza, "For example Nordnet, SEB or a bank") + '</div>';
           if (!a.avanza) html += '<label class="mt-3 block text-sm text-slate-300">Broker name (optional, only shown to you)<input type="text" value="' + suEsc(a.broker) + '" oninput="suSet(\'broker\', this.value)" placeholder="Nordnet" class="mt-1 block w-full max-w-xs rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"></label>';
-          if (a.country === "SE") html += '<h3 class="mt-6 text-base font-bold text-white">Which kind of account do you mostly save in?</h3>' +
-            '<p class="mt-1 text-sm text-slate-400">In Sweden the account type changes how your savings are taxed. The Savings Plan starts from your answer.</p>' +
-            '<div class="mt-3 grid gap-2">' + SU_ACCOUNTS.map(([k, l, n]) => suChoice("account", k, l, a.account === k, n)).join("") + '</div>';
-          else html += '<p class="mt-6 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-sm text-slate-400">You chose a country outside Sweden, so Swedish ISK tax and the ISK, KF or depå calculator are switched off. Savings projections are shown before tax.</p>';
+          if (SU_COUNTRIES[a.country].tax) html += '<h3 class="mt-6 text-base font-bold text-white">Which kind of account do you mostly save in?</h3>' +
+            '<p class="mt-1 text-sm text-slate-400">In ' + SU_COUNTRIES[a.country].label + ' the account type changes how your savings are taxed. The Savings Plan starts from your answer. ' + TAX_COUNTRIES[a.country].rules.year + ' rules; a rough guide, not tax advice.</p>' +
+            '<div class="mt-3 grid gap-2">' + suAccounts(a.country).map(([k, l, n]) => suChoice("account", k, l, a.account === k, n)).join("") + '</div>';
+          else html += '<p class="mt-6 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-sm text-slate-400">There are no built-in tax rules for this country yet, so the tax parts and the account calculator are switched off. Savings projections are shown before tax.</p>';
           return html;
         }
         case 3: return '<h3 class="text-lg font-bold text-white">What do you own today?</h3>' +
@@ -223,7 +233,7 @@
           '<input id="suMonthlyInput" type="text" inputmode="numeric" value="' + a.monthly + '" oninput="suSet(\'monthly\', this.value)" class="mt-1 block w-40 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white">' +
           '<p id="suMonthlyHint" class="mt-2 text-sm text-slate-400"></p>';
         default: {
-          const acc = a.country !== "SE" ? "No Swedish tax" : (SU_ACCOUNTS.find(x => x[0] === a.account) || ["", "ISK"])[1];
+          const acc = !SU_COUNTRIES[a.country].tax ? "No built-in tax rules" : (suAccounts(a.country).find(x => x[0] === a.account) || ["", "—"])[1];
           const rows = [["Country", SU_COUNTRIES[a.country].label], ["Currency for totals", a.homeCurrency], ["Broker", a.avanza ? "Avanza" : (a.broker || "Another broker")], ["Account", acc],
             ["Holdings", holdingsState.items.length + " (" + holdingsState.items.filter(h => h.qty > 0).length + " with a quantity)"], ["Monthly saving", formatNum(a.monthly, 0) + " " + a.homeCurrency]];
           return '<h3 class="text-lg font-bold text-white">All set. Here is what you chose:</h3>' +
