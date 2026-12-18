@@ -70,6 +70,8 @@ Press **Tour** at the top for a one-minute walk through the main parts.
 
 On **My Portfolio** you add what you paid for each holding, to see your gain or loss.
 Below the table are four sections: Accounts & tax, Check-up, New money and Dividends.
+Under **Check-up**, the **Cheaper funds** button lists your funds and ETFs by what their fee costs you a year,
+with a cheaper one of the same kind next to each and what you would keep over 10 years.
 
 ![The My Portfolio tab](images/my-portfolio.png)
 

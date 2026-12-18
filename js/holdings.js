@@ -574,6 +574,7 @@
       try { renderPortfolioHealth(enriched); } catch (err) { console.error("Health check error", err); }
       try { renderCurrencyExposure(enriched); } catch (err) { console.error("Currency exposure error", err); }
       try { renderFundOverlap(enriched); } catch (err) { console.error("Fund overlap error", err); }
+      try { renderFeeCheck(enriched); } catch (err) { console.error("Fee check error", err); }
       try { renderAccounts(enriched); } catch (err) { console.error("Accounts error", err); }
       try { renderTrades(); } catch (err) { console.error("Trade history error", err); }
       try { renderTaxReport(); } catch (err) { console.error("Tax report error", err); }

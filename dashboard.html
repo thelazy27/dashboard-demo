@@ -2028,14 +2028,15 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
       </div>
       </section>
 
-      <!-- Check-up: health check, currency exposure, fund overlap, advisor (one part shown at a time, js/subtabs.js) -->
+      <!-- Check-up: health check, currency exposure, fund overlap, cheaper funds, advisor (one part shown at a time, js/subtabs.js) -->
       <section id="cpGroupCheckup" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
         <h2 class="text-base font-bold text-white">Check-up</h2>
-        <p class="text-xs text-slate-400">Is your money spread out well, and what does it cost? Four checks of what you own. Checks, not personal investment advice.</p>
+        <p class="text-xs text-slate-400">Is your money spread out well, and what does it cost? Five checks of what you own. Checks, not personal investment advice.</p>
         <div class="subtabs mt-3" role="tablist" aria-label="Check-up">
           <button type="button" role="tab" data-subtab="phPanel">Health check</button>
           <button type="button" role="tab" data-subtab="cxPanel">Currency</button>
           <button type="button" role="tab" data-subtab="foPanel">Fund overlap</button>
+          <button type="button" role="tab" data-subtab="fkPanel">Cheaper funds</button>
           <button type="button" role="tab" data-subtab="cpAdvisor">Advisor</button>
         </div>
       <!-- Portfolio health check: concentration and fund fees (js/portfolio-health.js) -->
@@ -2063,6 +2064,15 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           <p class="text-xs text-slate-400">Do your funds and ETFs own the same companies? Then you are less spread out than it looks, and you may pay two fees for the same thing. A check, not personal investment advice.</p>
         </div>
         <div id="foBody" class="mt-3"></div>
+      </div>
+
+      <!-- Fee check on your own funds: what each fund costs a year and a cheaper one of the same kind (js/fee-check.js) -->
+      <div id="fkPanel" class="subtab-panel mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+        <div>
+          <h4 class="text-sm font-bold text-white">Fee check: cheaper versions of your funds <span class="help-q-badge" tabindex="0" data-helptitle="Fee check" data-helptext="Each fund and ETF you own, the most expensive first by what its yearly fee costs you in money. Next to it, a cheaper fund or ETF from the dashboard's lists that invests in the same region and the same way, and what you would keep each year and over 10 years. Inside an ISK or KF switching has no tax; in a regular account selling taxes the gain.">?</span></h4>
+          <p class="text-xs text-slate-400">What each of your funds and ETFs costs you a year in money, and a cheaper one of the same kind. Only the fee is compared. A tool, not personal investment advice.</p>
+        </div>
+        <div id="fkBody" class="mt-3"></div>
       </div>
 
       <!-- Current Portfolio Advisor Feedback -->
@@ -3105,6 +3115,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
   <script src="js/portfolio-health.js"></script>
   <script src="js/fund-overlap.js"></script>
   <script src="js/fund-score.js"></script>
+  <script src="js/fee-check.js"></script>
   <script src="js/currency-exposure.js"></script>
   <script src="js/buy-next.js"></script>
   <script src="js/rebalance.js"></script>
