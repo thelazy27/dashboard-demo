@@ -87,13 +87,16 @@
 
     // ---------------------------------------------------------------- summary cards
     function ovPayoutMonths(rows) {
-      const now = new Date().getMonth();
+      // The same expected payments as the calendar on My Portfolio (divPaymentsAhead in shared.js).
+      const pays = divPaymentsAhead(rows), now = new Date();
       return [0, 1, 2, 3].map(step => {
-        const month = (now + step) % 12;
-        const payers = rows.map(r => {
-          const m = r.annualDivSek > 0 ? getAssetPayoutMonths(r.asset) : [];
-          return m.includes(month) ? { asset: r.asset, sek: r.annualDivSek / m.length } : null;
-        }).filter(Boolean).sort((a, b) => b.sek - a.sek);
+        const d = new Date(now.getFullYear(), now.getMonth() + step, 1), month = d.getMonth();
+        const key = d.getFullYear() + "-" + String(month + 1).padStart(2, "0"), byAsset = new Map();
+        pays.filter(p => p.monthKey === key).forEach(p => {
+          const e = byAsset.get(p.asset) || { asset: p.asset, sek: 0 };
+          e.sek += p.amountSek; byAsset.set(p.asset, e);
+        });
+        const payers = [...byAsset.values()].sort((a, b) => b.sek - a.sek);
         return { label: CALENDAR_MONTH_NAMES[month], payers, sek: payers.reduce((s, p) => s + p.sek, 0) };
       });
     }

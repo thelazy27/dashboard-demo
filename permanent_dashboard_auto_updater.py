@@ -857,7 +857,15 @@ def fetch_yahoo_patch(symbol: str, is_stock: bool, is_new: bool = False, name: s
     except Exception:
         paid = None  # unknown, so leave the dividend fields below as they are
     if paid is not None:
-        patch["exDates"] = sorted({ts.date().isoformat() for ts in paid.index})
+        # exDates: each ex-dividend date of the last 12 months; exAmts: the amount per share paid
+        # on each (same order, in the price currency), so the dividend calendar can tell a big
+        # payment from a small one.
+        per_day = {}
+        for ts, amount in paid.items():
+            day = ts.date().isoformat()
+            per_day[day] = per_day.get(day, 0.0) + float(amount or 0.0)
+        patch["exDates"] = sorted(per_day)
+        patch["exAmts"] = [round(per_day[d], 4) for d in patch["exDates"]]
 
     # Yahoo gives the yearly dividend for London shares in pounds, but their price and payouts in pence.
     pence = info.get("currency") in ("GBp", "GBX", "GBx")

@@ -688,8 +688,9 @@
       cpRenderGains(enriched);
       renderHoldingsCharts(enriched, totalSek);
       renderDividendCalendarSection(
-        enriched.map(r => ({ asset: r.asset, annualDivSek: r.annualDivSek })),
+        enriched.map(r => ({ asset: r.asset, qty: r.qty, annualDivSek: r.annualDivSek })),
         {
+          listId: "cpDivPayList",
           peakBadgeId: "cpDivCalPeakBadge",
           avgMonthlyId: "cpDivCalAvgMonthly",
           gridId: "cpDividendCalendarGrid",
