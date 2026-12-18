@@ -834,6 +834,8 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
       </section>
       <!-- Monthly reminder to log the month's saving and trades (js/month-reminder.js) -->
       <section id="rmBanner" role="status" class="hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4"></section>
+      <!-- Rebalancing alert: holdings too far from the target mix in the rebalancing helper (js/rebalance.js) -->
+      <section id="rbAlert" role="status" class="hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4"></section>
       <div class="relative">
         <label for="ovSearch" class="sr-only">Find a stock, fund or ETF</label>
         <input id="ovSearch" type="search" autocomplete="off" placeholder="Find any stock, fund or ETF..." class="w-full rounded-2xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-sm text-white placeholder-slate-400 focus:border-cyan-500 focus:outline-none" />
@@ -2108,6 +2110,9 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
             <span class="cur">SEK</span>
           </label>
         </div>
+        <label class="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-300" for="rbAlertPts">Alert me on the Overview when a holding is more than
+          <input id="rbAlertPts" type="number" min="0" max="50" step="0.5" inputmode="decimal" onchange="rbSetAlert(this.value)" class="w-16 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-right font-mono text-xs text-white" />
+          percentage points off its target (0 = no alert)</label>
         <div id="rbBody" class="mt-3"></div>
       </div>
       </section>

@@ -203,6 +203,7 @@
       ovRenderCards(held, total, months);
       renderHistory();
       ovRenderAlerts(ovAlerts(all, held, total, watch));
+      rbAlertRender();
       ovRenderMovers(all, held);
       ovRenderPayouts(months);
       ovRenderWatch(watch);

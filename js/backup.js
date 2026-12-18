@@ -16,7 +16,7 @@
       const body = { type: BK_TYPE, v: 1, savedAt: new Date().toLocaleString("sv-SE").slice(0, 16),
         names: Object.fromEntries(Object.entries(names).filter(([uid]) => used.has(Number(uid)))), // ids can change, names do not
         holdings: { items: holdingsState.items, usdSek: holdingsState.usdSek, eurSek: holdingsState.eurSek, fxManual: holdingsState.fxManual },
-        lab: labState, history, buyNext: { monthly: bnState.monthly }, rebalance: { amount: rbState.amount, targets: rbState.targets }, market: bkRead(STORAGE_DATA_KEY), sheets: bkRead(STORAGE_SHEETS_KEY), autoRefresh: rf.minutes, savings: spState, goal: gtState, buffer: bfState, fire: fiState, language: bkRead(STORAGE_LANGUAGE_KEY), tour: bkRead(STORAGE_TOUR_KEY), accountCompare: acState, benchmark: pfState, trades: tdState, taxReport: txState, accounts: axState, newsKeywords: nwSavedWords(), priceAlerts: paState, feeCalc: fcState, monthReminder: rmState, tradeImport: tiState, setup: bkRead(STORAGE_SETUP_KEY) };
+        lab: labState, history, buyNext: { monthly: bnState.monthly }, rebalance: { amount: rbState.amount, targets: rbState.targets, alert: rbState.alert, snooze: rbState.snooze }, market: bkRead(STORAGE_DATA_KEY), sheets: bkRead(STORAGE_SHEETS_KEY), autoRefresh: rf.minutes, savings: spState, goal: gtState, buffer: bfState, fire: fiState, language: bkRead(STORAGE_LANGUAGE_KEY), tour: bkRead(STORAGE_TOUR_KEY), accountCompare: acState, benchmark: pfState, trades: tdState, taxReport: txState, accounts: axState, newsKeywords: nwSavedWords(), priceAlerts: paState, feeCalc: fcState, monthReminder: rmState, tradeImport: tiState, setup: bkRead(STORAGE_SETUP_KEY) };
       const url = URL.createObjectURL(new Blob([JSON.stringify(body)], { type: "application/json" }));
       const a = document.createElement("a");
       a.href = url; a.download = "dashboard_backup_" + labToday() + ".json"; a.click();
@@ -66,7 +66,7 @@
       return { savedAt: String(d.savedAt || "an unknown date"), holdings, lab, history, store: {
         [STORAGE_HOLDINGS_KEY]: holdings, [STORAGE_LAB_KEY]: lab, [STORAGE_HISTORY_KEY]: history, [STORAGE_DATA_KEY]: market,
         [STORAGE_BUYNEXT_KEY]: d.buyNext ? bnClean(d.buyNext) : null,
-        [STORAGE_REBALANCE_KEY]: d.rebalance ? (r => ({ amount: r.amount, targets: Object.fromEntries(Object.entries(r.targets).map(([id, t]) => [uid(id), t])) }))(rbClean(d.rebalance)) : null,
+        [STORAGE_REBALANCE_KEY]: d.rebalance ? (r => ({ amount: r.amount, alert: r.alert, snooze: r.snooze, targets: Object.fromEntries(Object.entries(r.targets).map(([id, t]) => [uid(id), t])) }))(rbClean(d.rebalance)) : null,
         [STORAGE_SHEETS_KEY]: s ? { sUrl: url(s.sUrl), fUrl: url(s.fUrl), eUrl: url(s.eUrl), autoSync: Boolean(s.autoSync) } : null,
         [STORAGE_AUTO_REFRESH_KEY]: isFinite(Number(d.autoRefresh ?? NaN)) ? Number(d.autoRefresh) : null,
         [STORAGE_SAVINGS_KEY]: d.savings ? spClean(d.savings) : null,

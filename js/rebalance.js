@@ -2,14 +2,26 @@
     // REBALANCING HELPER (My Portfolio): you set a target share for each holding, type how much
     // new money you add, and it shows what to buy to get closer to that mix without selling.
     // Uses holdings.js helpers (unit price and currency), so it loads after it.
+    // The rebalancing alert (a note on the Overview) is at the end of this file.
     // =========================================================================
     const STORAGE_REBALANCE_KEY = "dashboard_rebalance_v1";
-    const rbState = { amount: 5000, targets: {}, last: null };
+    // alert: points off target that start the Overview note (null = rebalanceAlertPoints in settings.js, 0 = off).
+    // snooze: the note stays hidden until this day (YYYY-MM-DD).
+    const rbState = { amount: 5000, targets: {}, alert: null, snooze: "", last: null };
+    const RB_DEFAULT_ALERT = (() => {
+      const v = (window.DASHBOARD_SETTINGS || {}).rebalanceAlertPoints;
+      if (v === false || v === 0) return 0;
+      const n = Number(v);
+      return isFinite(n) && n > 0 ? Math.min(n, 50) : 5;
+    })();
 
     // Targets are percent per holding id. A missing target means "keep its share as it is now".
     function rbClean(d) {
-      const out = { amount: 5000, targets: {} };
+      const out = { amount: 5000, targets: {}, alert: null, snooze: "" };
       if (!d || typeof d !== "object") return out;
+      const al = Number(d.alert);
+      if (d.alert !== null && d.alert !== undefined && d.alert !== "" && isFinite(al) && al >= 0) out.alert = Math.min(al, 50);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d.snooze)) out.snooze = d.snooze;
       const a = Number(d.amount);
       if (isFinite(a) && a >= 0) out.amount = Math.min(a, 100000000);
       if (d.targets && typeof d.targets === "object") {
@@ -24,8 +36,9 @@
       try { Object.assign(rbState, rbClean(JSON.parse(localStorage.getItem(STORAGE_REBALANCE_KEY) || "null"))); } catch (e) {}
     })();
     function rbSave() {
-      try { localStorage.setItem(STORAGE_REBALANCE_KEY, JSON.stringify({ amount: rbState.amount, targets: rbState.targets })); } catch (e) {}
+      try { localStorage.setItem(STORAGE_REBALANCE_KEY, JSON.stringify({ amount: rbState.amount, targets: rbState.targets, alert: rbState.alert, snooze: rbState.snooze })); } catch (e) {}
       if (rbState.last) renderRebalance(rbState.last, true);
+      rbAlertRender();
     }
 
     window.rbSetAmount = v => { rbState.amount = rbClean({ amount: String(v).replace(/[\s,]/g, "") }).amount; rbSave(); };
@@ -104,6 +117,8 @@
       rbState.last = items;
       const inp = document.getElementById("rbAmount");
       if (inp && !keepInput && document.activeElement !== inp) inp.value = Math.round(rbState.amount);
+      const al = document.getElementById("rbAlertPts");
+      if (al && document.activeElement !== al) al.value = rbAlertPts();
       const esc = typeof dhEsc === "function" ? dhEsc : String, pct = (v, d) => formatNum(v, d === undefined ? 1 : d) + "%";
       if (!items || !items.length) { box.innerHTML = '<p class="text-xs text-slate-400">Add holdings above to use the rebalancing helper.</p>'; return; }
 
@@ -149,4 +164,96 @@
         (notes.length ? '<ul class="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-300">' + notes.map(n => '<li>' + n + '</li>').join("") + '</ul>' : '') +
         '<p class="mt-2 text-xs text-slate-400">How it works: the money goes first to the holdings that are furthest below their target share, so nothing has to be sold. ' +
         'If there is money left once every holding has reached its target, the rest is split by your target mix. The target mix is your own choice; this is a calculator, not investment advice.</p>';
+    }
+
+    // =========================================================================
+    // REBALANCING ALERT (a note on the Overview): when a holding's share is more than the chosen
+    // number of percentage points away from its target in the helper above, the Overview says
+    // which ones, what to buy with the next "Money to add", how much new money would bring the
+    // mix back without selling, and what selling would take to get back right away.
+    // Only shown once at least one target is set. "rebalanceAlertPoints" in settings.js is the
+    // starting threshold (5 points); it can be changed in the helper. Saved with the helper.
+    // =========================================================================
+    const rbAlertPts = () => rbState.alert === null ? RB_DEFAULT_ALERT : rbState.alert;
+    const rbIso = t => t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+
+    window.rbSetAlert = v => {
+      const t = String(v).replace(",", ".").trim(), n = Number(t);
+      rbState.alert = t === "" || !isFinite(n) || n < 0 ? null : Math.min(n, 50);
+      rbState.snooze = "";
+      rbSave();
+    };
+    window.rbAlertSnooze = days => {
+      const t = new Date(); t.setDate(t.getDate() + days);
+      rbState.snooze = rbIso(t); rbSave();
+    };
+    window.rbAlertOpen = () => {
+      switchTab("holdings");
+      if (typeof subtabOpen === "function") subtabOpen("rbPanel");
+      const el = document.getElementById("rbPanel");
+      if (el) setTimeout(() => el.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
+    };
+
+    // The drift check. Returns null when there is nothing to say.
+    function rbAlertCheck(items) {
+      const pts = rbAlertPts();
+      if (!pts || !items.length || !Object.keys(rbState.targets).length) return null;
+      const now = rbCompute(items, 0);
+      if (!now.setCount || now.total <= 0) return null;
+      const off = now.rows.map(r => ({ r, off: r.nowPct - r.target })).filter(x => Math.abs(x.off) > pts).sort((a, b) => Math.abs(b.off) - Math.abs(a.off));
+      if (!off.length) return null;
+      // What the next "Money to add" buys, and how far off the mix still is after it.
+      const money = rbState.amount, next = rbCompute(items, money);
+      const buys = next.rows.filter(r => r.buy >= 1).sort((a, b) => b.buy - a.buy);
+      const worstAfter = Math.max(0, ...next.rows.map(r => Math.abs(r.afterPct - r.target)));
+      // New money needed so no holding is above its target without selling: each holding above target
+      // needs the total to grow until its value is its target share. A target of 0 can only be met by selling.
+      let need = 0, onlySell = false;
+      now.rows.forEach(r => {
+        if (r.value <= r.target / 100 * now.total + 0.5) return;
+        if (r.target <= 0) { onlySell = true; return; }
+        need = Math.max(need, r.value / (r.target / 100) - now.total);
+      });
+      // Getting back right away: sell what is above target and buy what is below, with no new money.
+      const moves = now.rows.map(r => ({ r, amt: r.target / 100 * now.total - r.value })).filter(x => Math.abs(x.amt) >= 1);
+      return { pts, off, money, buys, worstAfter, need, onlySell, sells: moves.filter(x => x.amt < 0).sort((a, b) => a.amt - b.amt), adds: moves.filter(x => x.amt > 0).sort((a, b) => b.amt - a.amt) };
+    }
+
+    function rbAlertRender() {
+      const box = document.getElementById("rbAlert");
+      if (!box) return;
+      let res = null;
+      try {
+        const snoozed = rbState.snooze && rbState.snooze > rbIso(new Date());
+        if (!snoozed && typeof getHoldingRows === "function") {
+          const items = getHoldingRows(getUnifiedAssets()).filter(r => r.qty > 0 && r.valueSek > 0).map(r => ({ asset: r.asset, amountSek: r.valueSek }));
+          res = rbAlertCheck(items);
+        }
+      } catch (err) { console.error("Rebalancing alert error", err); }
+      box.classList.toggle("hidden", !res);
+      if (!res) { box.innerHTML = ""; return; }
+      const esc = typeof dhEsc === "function" ? dhEsc : String, cur = " " + HOME_CUR, pct = v => formatNum(v, 1) + "%";
+      const money = v => '<span class="font-mono text-white">' + formatInt(v) + cur + '</span>';
+      const list = xs => xs.slice(0, 4).map(x => esc(x.r ? x.r.asset.name : x.asset.name) + " " + money(Math.abs(x.amt !== undefined ? x.amt : x.buy))).join(", ") + (xs.length > 4 ? " " + tr("and more") : "");
+      const lines = res.off.slice(0, 5).map(x => '<li><span class="font-semibold text-white">' + esc(x.r.asset.name) + '</span> ' + tr("is") + ' <span class="font-mono text-white">' + pct(x.r.nowPct) + '</span> ' + tr("of your portfolio, target") +
+        ' <span class="font-mono text-white">' + pct(x.r.target) + '</span>: <span class="font-mono ' + (x.off > 0 ? "text-cyan-300" : "text-amber-300") + '">' + formatNum(Math.abs(x.off), 1) + ' ' + tr(x.off > 0 ? "points too much" : "points too little") + '</span></li>').join("");
+      const steps = [];
+      if (res.money >= 1 && res.buys.length) steps.push(tr("With your next") + " " + money(res.money) + " " + tr("of new money, buy") + " " + list(res.buys) + ". " +
+        (res.worstAfter <= res.pts ? tr("That brings every holding back within your limit.") : tr("Afterwards the biggest gap is still") + ' <span class="font-mono text-white">' + formatNum(res.worstAfter, 1) + '</span> ' + tr("points.")));
+      if (!res.onlySell && res.need >= 1) steps.push(tr("Without selling anything, about") + " " + money(res.need) + " " + tr("of new money put into the holdings below target would bring you back") +
+        (res.money >= 1 ? (res.need / res.money > 60 ? ". " + tr("That is more than five years of") + " " + money(res.money) + " " + tr("a month, so selling some, or a new target, gets you there sooner")
+          : " (" + tr("about") + ' <span class="font-mono text-white">' + formatInt(Math.ceil(res.need / res.money)) + '</span> ' + tr("months of") + " " + money(res.money) + ")") : "") + ".");
+      if (res.onlySell) steps.push(tr("A holding with a target of 0% can only get there by selling it."));
+      if (res.sells.length) steps.push(tr("To get back right away, you would sell") + " " + list(res.sells) + " " + tr("and buy") + " " + list(res.adds) + ". " +
+        tr("Selling can cost a fee and, outside tax-free accounts such as an ISK or KF, tax on the gain."));
+      const btn = "rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800";
+      box.innerHTML = '<div class="flex flex-wrap items-start justify-between gap-3"><div class="min-w-0">' +
+        '<h2 class="text-base font-bold text-white">' + tr("Your mix has drifted from your target") + '</h2>' +
+        '<p class="mt-0.5 text-xs text-slate-400">' + tr("Prices move, so the shares of your holdings change over time. These are more than") + ' <span class="font-mono text-white">' + formatNum(res.pts, 1) + '</span> ' + tr("percentage points away from the target you set in the rebalancing helper:") + '</p>' +
+        '<ul class="mt-2 list-disc space-y-0.5 pl-5 text-xs text-slate-300">' + lines + (res.off.length > 5 ? '<li>' + (res.off.length - 5) + ' ' + tr("more off target") + '</li>' : "") + '</ul>' +
+        '<h4 class="mt-3 text-xs font-semibold text-amber-200">' + tr("How to get back") + '</h4>' +
+        '<ul class="mt-1 list-disc space-y-1 pl-5 text-xs text-slate-300">' + steps.map(t => '<li>' + t + '</li>').join("") + '</ul>' +
+        '<p class="mt-2 text-xs text-slate-400">' + tr("Buying with new money is usually the cheapest way back. The target mix is your own choice; this is a calculator, not financial advice.") + '</p></div>' +
+        '<div class="flex flex-wrap gap-2"><button type="button" onclick="rbAlertOpen()" class="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-300">' + tr("Open the rebalancing helper") + '</button>' +
+        '<button type="button" onclick="rbAlertSnooze(30)" class="' + btn + '">' + tr("Hide for 30 days") + '</button></div></div>';
     }

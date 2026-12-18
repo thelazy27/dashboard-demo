@@ -47,6 +47,11 @@ var DASHBOARD_SETTINGS = {
   // 3 is a common rule of thumb; 6 or more if your income is uneven. You can change it on the tab.
   "bufferMonths": 3,
 
+  // Overview, rebalancing alert: a note when a holding's share is more than this many percentage points
+  // away from its target in My Portfolio > New money > Rebalancing. 5 is a common rule of thumb.
+  // Shown only after you set a target. You can change it in the helper; false turns it off.
+  "rebalanceAlertPoints": 5,
+
   // Overview, "Your return vs an index": funds or ETFs suggested first to compare your return with.
   // Use the exact names from the Funds or ETFs tab. The first one found is the starting choice;
   // Funds without a Yahoo ticker have no price history and are skipped. The list on the Overview
