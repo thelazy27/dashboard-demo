@@ -240,4 +240,5 @@
       renderFundCharts(filtered);
       renderFundComparisonGrid();
       renderFundsTable(sorted);
+      if (typeof renderFeeCalc === "function") renderFeeCalc();
     }

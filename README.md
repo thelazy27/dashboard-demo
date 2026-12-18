@@ -24,22 +24,34 @@ Health check, Currency, Fund overlap and Advisor in My Portfolio's Check-up). **
 | Tab | What you can do there |
 | --- | --- |
 | Overview | Search everything and see your portfolio at a glance. **Your portfolio over time**: its value each day, and your real return with your own deposits taken out (per year too) compared with an index fund or ETF you pick. Alerts, today's movers, coming dividends, watchlist targets, and **News** (headlines about your holdings and keywords, an optional AI summary, and US politicians' trades) |
-| My Portfolio | Enter what you own and what you paid, and see value, gain, dividends and fees, with two charts and a quick picker. Then four sections: **Accounts & tax** (put each holding in an account such as ISK, KF or depå and see value, gain and a rough yearly tax per account; log every buy, sale and dividend with the gain on each sale by the average cost method; get the sales of a year ready for the Swedish K4 tax form for a regular account), **Check-up** (too much in one company, sector or country and fund fees per year; how much of your money really moves with the dollar, euro and other currencies; do your funds own the same companies; advisor feedback with stress tests), **New money** (what to buy with this month's savings, and a rebalancing helper that splits new money toward a target share per holding) and **Dividends** (a 12-month calendar, and your passive income: how your yearly dividends have grown and where they could be if you keep saving) |
-| Find investments | **Stocks**, **Funds** and **ETFs**: sortable tables with yield, valuation, fees, returns and risk (ETFs can also be filtered by market), with a side-by-side box and two charts each. **Winner Finder** ranks every security by what you care about and explains strengths and weaknesses in plain words |
+| My Portfolio | Enter what you own and what you paid, and see value, gain, dividends and fees, with two charts and a quick picker. Then four sections: **Accounts & tax** (put each holding in an account such as ISK, KF or depå and see value, gain and a rough yearly tax per account; log every buy, sale and dividend with the gain on each sale by the average cost method; get the sales of a year ready for the Swedish K4 tax form for a regular account), **Check-up** (too much in one company, sector or country and fund fees per year; how much of your money really moves with the dollar, euro and other currencies; do your funds own the same companies; advisor feedback with stress tests), **New money** (what to buy with this month's savings, and a rebalancing helper that splits new money toward a target share per holding) and **Dividends** (a 12-month calendar, your passive income: how your yearly dividends have grown and where they could be if you keep saving, and **Received**: the dividends you logged, month by month with one colour per year) |
+| Find investments | **Stocks**, **Funds** and **ETFs**: sortable tables with yield, valuation, fees, returns and risk (ETFs can also be filtered by market), with a side-by-side box and two charts each. Funds also have a **Fee calculator**: what each fund's fee costs you in money over 10 and 20 years for your amount and monthly saving, and the cheaper fund of the same kind. **Winner Finder** ranks every security by what you care about and explains strengths and weaknesses in plain words |
 | Compare | Put up to four securities side by side, with past growth and a simple fair-value (DCF) calculator |
 | Savings Plan | **Goal tracker**: set a goal such as "1 million by 2035" and see if you are on track, ahead or behind. **Monthly report**: what you put in, what the market did, your dividends and goal progress, with a "Copy as text" button. **Emergency fund**: how many months of costs your cash buffer covers, and how long until it is full. **Savings plan**: a monthly saving (optionally rising each year with inflation or your salary) with bad, middle and good returns, fees, inflation and ISK tax, shown year by year and as a chart. **ISK, KF or depå?**: which Swedish account type leaves the most after tax for your amounts |
 | Plan & simulate | **Watchlists & Simulator**: save watchlists with target prices (price alerts), run a paper portfolio and test it against market drops. **60/40 Builder**: build a growth and dividend mix and see its yield, fees and payouts |
 
-**Data Health** (header button) shows which securities have old or missing data.
+**Data Health** (header button) shows which securities have old or missing data. **Backup** (header button) saves everything in one file and, under **Open in Excel**, downloads your holdings, trades and history as spreadsheet (CSV) files.
+
+A **monthly reminder** on the Overview asks you, from a day you choose, to put the month's saving to work and log what you bought. It goes away when you log a trade or press **Done for this month**. Change the day or turn it off under the Monthly report on the Savings Plan tab, where **Add to my calendar** also downloads a repeating reminder for your phone or computer.
+
+## Get your own copy
+
+New to GitHub? The [picture guide](docs/GUIDE.md) walks through every step with screenshots.
+
+1. Press the green **Use this template** button at the top of this page, then
+   **Create a new repository**. Choose **Private**: your copy will hold your settings.
+   (No GitHub account? Press **Code**, then **Download ZIP**, instead.)
+2. On your new repository, press **Code**, then **Download ZIP**, and unpack it on your computer.
 
 ## Quick start
 
-1. Download or clone this folder.
+1. Download or clone this folder (see above).
 2. Double-click `dashboard.html`. It works straight away with the prices saved in the folder.
 3. The first time, a short **setup wizard** asks where you live, which currency to show totals in,
    your broker and account type (ISK, KF or depå), what you own and how much you save each month.
    Everything is saved in your browser, so you do not have to edit any file. You can open it again
    with **Setup** at the top. (Prefer files? Skip it and edit `settings.js` instead, see below.)
+   [docs/GUIDE.md](docs/GUIDE.md) shows each step in pictures.
 4. To get fresh prices, install Python and run the updater. [SETUP.md](SETUP.md) walks through it.
 
 ## Demo mode
@@ -67,6 +79,8 @@ var DASHBOARD_SETTINGS = {
   "broker": "Avanza",      // "Avanza" or ""
   "iskTax": true,          // Savings Plan starts with Swedish ISK tax on (true) or off (false)
   "accountTax": { "year": 2027, "standardRate": 1.164, "taxFree": 300000, "gainsTax": 30, "fundStandardIncome": 0.4 },
+  "monthlyReminder": 25,   // day of the month the saving reminder starts (0 = off)
+  "csvStyle": "sv",        // Excel files: "sv" semicolons and decimal commas, "en" commas and points
   "newsKeywords": ["utdelning", "rapport", "riksbanken"],  // words the News panel flags
   "newsYahoo": true        // also fetch Yahoo Finance headlines per stock
 };
@@ -98,6 +112,11 @@ var DASHBOARD_SETTINGS = {
   also add and remove words with **Edit keywords** in the panel, which saves your own list in the browser). Case does not matter and
   only whole words match, so `"AI"` does not match "maj". A trailing `s` is allowed ("Riksbankens").
   End a word with `*` to match every word that starts with it: `"ränt*"` finds "räntan" and "räntebesked".
+- **monthlyReminder** is the day of the month (1 to 28) from which the Overview reminds you to log
+  the month's saving and trades. `0` turns it off. The day can also be changed on the Savings Plan tab.
+- **csvStyle** picks the format of the **Open in Excel** files in the Backup window: `"sv"` uses
+  semicolons and decimal commas (Excel in Swedish and most of Europe), `"en"` commas and decimal
+  points (Excel in English).
 - **newsYahoo** `false` skips the Yahoo Finance headlines.
 - **newsSourcesOff** lists news sources to skip, for example `["Cision", "SCB"]`.
 - **newsSummary**, **newsSummaryModel**, **newsSummaryCompanies**, **newsSummaryLanguage** and
@@ -187,7 +206,8 @@ and cash-like ETFs; most are UCITS ETFs on Xetra, which Swedish and other Europe
 | `portfolio.example.json` | Example of the file the digest reads |
 | `js/data-fallback.js` | The saved prices the dashboard uses until you run the updater |
 | `js/demo.js` | Demo mode: the made-up sample portfolio |
-| `make_demo_site.py` | Copies the dashboard into a public repository for a GitHub Pages demo |
+| `make_demo_site.py` | Copies the dashboard into a public repository for a GitHub Pages demo (and template) |
+| `docs/GUIDE.md`, `docs/images/` | The picture guide for first-time users (screenshots of the demo) |
 
 ## Requirements
 

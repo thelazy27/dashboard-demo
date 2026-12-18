@@ -15,7 +15,7 @@
       if (q.has("demo")) return q.get("demo") !== "0";
       return /\.github\.io$/i.test(location.hostname);
     })();
-    const DEMO_VERSION = 1; // raise this when the sample data below changes, so old demo copies are replaced
+    const DEMO_VERSION = 2; // raise this when the sample data below changes, so old demo copies are replaced
 
     if (DEMO_MODE) {
       // The demo already has holdings, so the first-run setup wizard stays closed.
@@ -34,7 +34,7 @@
       catch (e) { console.warn("Could not set up the demo data:", e); }
     }
 
-    // Writes the sample portfolio, watchlist, history, savings plan and goal.
+    // Writes the sample portfolio, watchlist, history, dividends, savings plan and goal.
     function demoSeed() {
       const d = window.DASHBOARD_DATA;
       const rows = d && Array.isArray(d.stocks) ? [d.stocks, d.funds, d.etfs] : [STOCKS_DATA, FUNDS_DATA, ETFS_DATA];
@@ -82,7 +82,20 @@
         history.push({ d: ago(m), v: Math.round(v), flow: 0, miss: 0, h: held });
       }
 
+      // Made-up dividends of the last two years, so Dividends > Received has something to show.
+      // [name, months paid (0 = January), amount in SEK last year]
+      const divs = [["Investor B", [1, 4, 7, 10], 70], ["Volvo B", [3], 680], ["Nordea", [2], 800], ["XACT Sverige (UCITS ETF)", [5], 140], ["Vanguard FTSE All-World UCITS ETF", [2, 5, 8, 11], 135]];
+      const trades = [], idOf = name => { const r = rows.flat().find(x => x && x.name === name); return r ? Number(r.id) : null; };
+      [today.getFullYear() - 1, today.getFullYear()].forEach((y, yi) => divs.forEach(([name, months, amt]) => {
+        const uid = idOf(name);
+        if (uid !== null && held.some(h => h[0] === uid)) months.forEach(m => {
+          const d = iso(new Date(y, m, 15));
+          if (d < iso(today)) trades.push({ id: trades.length + 1, uid, t: "div", d, amt: Math.round(amt * (1 + 0.08 * yi)) });
+        });
+      }));
+
       const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+      put("dashboard_trades_v1", { nextId: trades.length + 1, items: trades, start: {} });
       put("dashboard_current_holdings_v1", { items, usdSek: usd, eurSek: eur, fxManual: { usdSek: false, eurSek: false } });
       put("dashboard_lab_v1", { v: 1, nextId: 3, wl: 1, sim: null, watchlists: [{ id: 1, name: "Ideas", items: watch }], sims: [] });
       put("dashboard_history_v1", history);

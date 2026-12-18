@@ -690,6 +690,8 @@
         }
       );
       try { renderDividendGrowth(enriched); } catch (err) { console.error("Passive income error", err); }
+      try { if (typeof renderDividendsReceived === "function") renderDividendsReceived(); } catch (err) { console.error("Dividends received error", err); }
+      try { if (typeof rmRender === "function") rmRender(); } catch (err) { console.error("Monthly reminder error", err); }
 
       const pickerTbody = document.getElementById("cpPickerTableBody");
       const qtyMap = new Map(holdingsState.items.map(x => [x.uid, x.qty]));

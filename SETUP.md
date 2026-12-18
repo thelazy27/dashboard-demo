@@ -1,5 +1,7 @@
 # Setting up the dashboard
 
+Prefer pictures? [docs/GUIDE.md](docs/GUIDE.md) shows the first steps with screenshots.
+
 This guide takes about 15 minutes. Steps 1 to 3 are enough to use the dashboard with the prices
 saved in the folder. Steps 4 to 6 give you fresh prices.
 
@@ -8,7 +10,11 @@ parts about `.bat` files and Task Scheduler.
 
 ## 1. Get the folder
 
-Download the repository as a ZIP from GitHub and unpack it, or clone it with Git:
+If the repository shows a green **Use this template** button, press it, then **Create a new
+repository**, choose **Private** and press **Create repository**. That gives you your own copy on
+GitHub. Then download it (or clone it) as below.
+
+Download the repository as a ZIP from GitHub (**Code**, then **Download ZIP**) and unpack it, or clone it with Git:
 
 ```
 git clone https://github.com/<owner>/<repository>.git
@@ -38,6 +44,8 @@ colons. Keep the quotes and commas.
 | `benchmarks` | "Your return vs an index" on the Overview: the funds or ETFs suggested first to compare your return with, by their exact names from Find investments (Funds or ETFs), for example `["Vanguard FTSE All-World UCITS ETF"]`. The first one with a price history is the starting choice. Funds without a Yahoo ticker have no price history and are skipped. |
 | `healthLimits` | The health check on My Portfolio: the most you want in one company (`holding`), one sector and one country, in percent, plus `cheapFee`, the yearly fee of a cheap index fund in percent. The starting values are `10`, `30`, `60` and `0.2`. |
 | `newsKeywords` | The starting list of words the News panel on the Overview flags (you can also use **Edit keywords** in the panel), for example `["utdelning", "rapport"]`. Whole words, any case; end a word with `*` to match words that start with it. |
+| `monthlyReminder` | The day of the month (1 to 28) from which the Overview reminds you to log the month's saving and trades, for example `25`. `0` turns it off. You can also change it under the Monthly report on the Savings Plan tab. |
+| `csvStyle` | The format of the **Open in Excel** files in the Backup window: `"sv"` (semicolons and decimal commas, for Excel in Swedish) or `"en"` (commas and decimal points, for Excel in English). |
 | `newsYahoo` | `true` also fetches Yahoo Finance headlines per stock, `false` skips them. |
 | `newsSourcesOff` | News sources to skip, for example `["Cision"]`. The sources are Placera, Affärsvärlden, Cision, Riksbanken, Federal Reserve, ECB, Finansinspektionen and SCB. |
 | `newsSummary` | `true` makes the AI news summary when an Anthropic API key is set (step 8), `false` never does. |
@@ -182,6 +190,13 @@ only gets a clean copy: `make_demo_site.py` copies just the files Git tracks, wi
    `https://YOUR-NAME.github.io/dashboard-demo/`. Open it: a yellow bar says it is a demo.
 6. To update the demo later, for example after new prices, run `py make_demo_site.py` again
    (no address needed the second time).
+
+7. Optional: make the demo a template, so others get a **Use this template** button. In the
+   demo repository on GitHub, go to **Settings** (the tab with the gear, top right). On the
+   **General** page, right under the repository name, tick **Template repository**. It saves by
+   itself. Go back to the repository's front page (the **Code** tab): the green
+   **Use this template** button is now there, next to **Code**. Others press it to get their own
+   copy, with none of your history.
 
 The demo uses the prices saved in `js/data-fallback.js`, so they are as old as your last update.
 Visitors' changes are saved only in their own browser.

@@ -21,6 +21,16 @@ var DASHBOARD_SETTINGS = {
   // (belåningsvärde) columns and cards. Use "" if you are not with Avanza; those parts are then hidden.
   "broker": "Avanza",
 
+  // Monthly reminder on the Overview: from this day of the month (1-28) a note asks you to log the month's
+  // saving and trades, until you do or click Done. 25 is a common Swedish payday. 0 = no reminder.
+  // You can change the day, or turn it off, under the Monthly report on the Savings Plan tab.
+  "monthlyReminder": 25,
+
+  // Backup window, "Open in Excel": the spreadsheet (CSV) format. "sv" = semicolons and decimal commas,
+  // which Excel in Swedish (and most of Europe) expects. "en" = commas and decimal points, for Excel in English.
+  // Leave it out to pick by home currency (USD = "en", otherwise "sv").
+  "csvStyle": "sv",
+
   // Savings Plan tab: start with Swedish ISK tax switched on (true) or off (false).
   // Leave it off if you do not save on a Swedish investeringssparkonto.
   "iskTax": true,

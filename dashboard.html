@@ -80,7 +80,7 @@
           <button id="tourBtn" type="button" onclick="tourStart()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800" title="A one-minute walk through the dashboard">Tour</button>
           <button id="languageBtn" type="button" onclick="i18nSwitch()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800">Svenska</button>
           <button id="openSetupWizardBtn" type="button" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800" title="Country, currency, broker, account type, holdings and monthly saving">Setup</button>
-          <button id="openBackupBtn" type="button" onclick="document.getElementById('bkDialog').showModal()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800" title="Save or restore everything this browser has saved">Backup</button>
+          <button id="openBackupBtn" type="button" onclick="document.getElementById('bkDialog').showModal()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800" title="Save or restore everything this browser has saved, or open it in Excel">Backup</button>
         </div>
       </div>
       <nav class="main-tabs" aria-label="Main navigation">
@@ -126,6 +126,16 @@
             </div>
           </div>
           <div id="bkConfirm" role="alert" class="mt-4 hidden rounded-xl border border-amber-500/40 bg-amber-500/10 p-4"></div>
+          <!-- Spreadsheet export (js/csv-export.js) -->
+          <div class="mt-4 border-t border-slate-800 pt-4">
+            <h4 class="text-sm font-bold text-white">Open in Excel</h4>
+            <p class="mt-1 text-xs text-slate-400">Download your numbers as a spreadsheet file (CSV) to sort, sum or chart them yourself in Excel, Numbers or Google Sheets. These files are only for reading: to move everything to another browser, use the full backup above.</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button type="button" onclick="csvExport('holdings')" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Holdings</button>
+              <button type="button" onclick="csvExport('trades')" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Trades and dividends</button>
+              <button type="button" onclick="csvExport('history')" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Portfolio history</button>
+            </div>
+          </div>
         </section>
   </dialog>
 
@@ -816,6 +826,8 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           </div>
         </div>
       </section>
+      <!-- Monthly reminder to log the month's saving and trades (js/month-reminder.js) -->
+      <section id="rmBanner" role="status" class="hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4"></section>
       <div class="relative">
         <label for="ovSearch" class="sr-only">Find a stock, fund or ETF</label>
         <input id="ovSearch" type="search" autocomplete="off" placeholder="Find any stock, fund or ETF..." class="w-full rounded-2xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-sm text-white placeholder-slate-400 focus:border-cyan-500 focus:outline-none" />
@@ -1349,6 +1361,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           <button type="button" role="tab" data-subtab="fundSidePanel">Side by side</button>
           <button type="button" role="tab" data-subtab="fundChart1Panel">Top returns</button>
           <button type="button" role="tab" data-subtab="fundChart2Panel">Fee vs return</button>
+          <button type="button" role="tab" data-subtab="fundFeePanel">Fee calculator</button>
         </div>
         <div id="fundSidePanel" class="subtab-panel mt-4">
         <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -1410,6 +1423,45 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           <div class="relative h-[330px] w-full">
             <canvas id="fundFeeScatterChart"></canvas>
           </div>
+        </div>
+        <!-- Fee calculator: what each fund's fee costs in money over 10 and 20 years (js/fee-calc.js) -->
+        <div id="fundFeePanel" class="subtab-panel mt-4">
+          <h4 class="text-sm font-bold text-white">What the fee costs you in money</h4>
+          <p class="text-xs text-slate-400">A fund takes its fee every year from what you have in it, so the fee also takes the growth that money would have had. Enter your amount to see the cost of each fund in the table below over 10 and 20 years. A calculation to compare with, not financial advice: past returns say little about the future, but the fee is certain.</p>
+          <div class="mt-3 flex flex-wrap items-end gap-3 text-xs">
+            <label class="flex flex-col gap-1 text-slate-400">Amount now (<span class="cur">SEK</span>)
+              <input id="fcAmount" type="number" min="0" step="10000" class="w-32 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 font-mono text-sm text-white focus:border-cyan-500 focus:outline-none" /></label>
+            <label class="flex flex-col gap-1 text-slate-400">Saved each month (<span class="cur">SEK</span>)
+              <input id="fcMonthly" type="number" min="0" step="500" class="w-32 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 font-mono text-sm text-white focus:border-cyan-500 focus:outline-none" /></label>
+            <label class="flex flex-col gap-1 text-slate-400">Growth a year before fees (%)
+              <input id="fcGrowth" type="number" min="-10" max="20" step="0.5" class="w-24 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 font-mono text-sm text-white focus:border-cyan-500 focus:outline-none" /></label>
+            <label class="flex flex-col gap-1 text-slate-400">Sort by
+              <select id="fcSort" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-white focus:border-cyan-500 focus:outline-none">
+                <option value="cost">Lowest fee cost</option>
+                <option value="sharpe">Best Sharpe (return per risk)</option>
+                <option value="y5">Best 5-year return</option>
+              </select></label>
+          </div>
+          <div id="fcSummary" class="kpi-row mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3"></div>
+          <div class="table-scroll mt-4 max-h-[520px] overflow-auto rounded-xl border border-slate-800">
+            <table class="w-full text-left text-xs">
+              <thead class="sticky top-0 z-10 bg-slate-950 text-slate-400">
+                <tr>
+                  <th class="px-3 py-2">#</th>
+                  <th class="px-3 py-2">Fund</th>
+                  <th class="px-3 py-2 text-right">Fee a year</th>
+                  <th class="px-3 py-2 text-right">Fee year 1</th>
+                  <th class="px-3 py-2 text-right">Cost over 10 years</th>
+                  <th class="px-3 py-2 text-right">Cost over 20 years</th>
+                  <th class="px-3 py-2 text-right">Sharpe</th>
+                  <th class="px-3 py-2 text-right">5Y return</th>
+                  <th class="px-3 py-2">Cheaper fund of the same kind</th>
+                </tr>
+              </thead>
+              <tbody id="fcBody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+          <p class="mt-3 text-xs text-slate-400">"Cost" is how much more you would have with no fee at all: the fees paid plus the growth they would have had. The same growth is used for every fund, so only the fee differs. The table follows the filters above the fund list.</p>
         </div>
       </section>
     </div>
@@ -2015,6 +2067,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         <div class="subtabs mt-3" role="tablist" aria-label="Dividends">
           <button type="button" role="tab" data-subtab="cpDivCalPanel">Calendar</button>
           <button type="button" role="tab" data-subtab="dgPanel">Passive income</button>
+          <button type="button" role="tab" data-subtab="drPanel">Received</button>
         </div>
         <div id="cpDivCalPanel" class="subtab-panel mt-4">
         <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -2044,6 +2097,17 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         </div>
         <p class="mt-3 text-xs text-slate-400">Before tax. Months come from each holding's payments over the past year (or its usual schedule); dates and amounts can change. Funds that reinvest their dividends are not included.</p>
 
+        </div>
+
+        <!-- Received: dividends logged in the trade history, month by month (js/dividend-received.js) -->
+        <div id="drPanel" class="subtab-panel mt-4">
+          <h4 class="text-sm font-bold text-white">Dividends received, month by month</h4>
+          <p class="text-xs text-slate-400">The dividends you have logged in the trade history (Accounts &amp; tax), in the amounts you logged. Each year has its own colour, so you can see which months the money comes in and whether this year beats last year.</p>
+          <div id="drKpis" class="kpi-row mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3"></div>
+          <div class="mt-4 rounded-2xl border border-slate-800/80 bg-slate-950/60 p-4">
+            <div class="relative h-[260px] w-full"><canvas id="drChart"></canvas></div>
+          </div>
+          <div id="drTable" class="mt-4"></div>
         </div>
 
         <!-- Passive income: how it has grown and where it could go (js/dividend-growth.js) -->
@@ -2495,6 +2559,8 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           </div>
         </div>
         <div id="mrBody" class="mt-3"></div>
+        <!-- Monthly reminder settings (js/month-reminder.js) -->
+        <div id="rmSettings" class="mt-4 border-t border-slate-800 pt-3"></div>
       </section>
 
       <!-- Emergency fund: cash buffer outside the investments (js/buffer.js) -->
@@ -2915,6 +2981,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
   <script src="js/refresh.js"></script>
   <script src="js/stocks.js"></script>
   <script src="js/funds.js"></script>
+  <script src="js/fee-calc.js"></script>
   <script src="js/etfs.js"></script>
   <script src="js/holdings.js"></script>
   <script src="js/portfolio-builder.js"></script>
@@ -2931,16 +2998,19 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
   <script src="js/help.js"></script>
   <script src="js/accounts.js"></script>
   <script src="js/trades.js"></script>
+  <script src="js/dividend-received.js"></script>
   <script src="js/tax-report.js"></script>
   <script src="js/history.js"></script>
   <script src="js/performance.js"></script>
   <script src="js/savings.js"></script>
   <script src="js/goal-tracker.js"></script>
   <script src="js/monthly-report.js"></script>
+  <script src="js/month-reminder.js"></script>
   <script src="js/buffer.js"></script>
   <script src="js/account-compare.js"></script>
   <script src="js/setup-wizard.js"></script>
   <script src="js/backup.js"></script>
+  <script src="js/csv-export.js"></script>
   <script src="js/news.js"></script>
   <script src="js/price-alerts.js"></script>
   <script src="js/overview.js"></script>

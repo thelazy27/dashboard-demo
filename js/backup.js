@@ -1,6 +1,6 @@
     // =========================================================================
     // FULL BACKUP: everything saved in this browser in one file, and restoring it.
-    // Holdings, watchlists, simulations, portfolio history, rebalancing targets, own market data, savings plan, emergency fund, language, account calculator, chosen index, trade history, tax report choices, accounts, news keywords, price alerts, setup answers, settings.
+    // Holdings, watchlists, simulations, portfolio history, rebalancing targets, own market data, savings plan, emergency fund, language, account calculator, chosen index, trade history, tax report choices, accounts, news keywords, price alerts, fee calculator, monthly reminder, setup answers, settings.
     // =========================================================================
     const STORAGE_LAST_BACKUP_KEY = "dashboard_last_backup_v1";
     const BK_TYPE = "dashboard-full-backup";
@@ -16,7 +16,7 @@
       const body = { type: BK_TYPE, v: 1, savedAt: new Date().toLocaleString("sv-SE").slice(0, 16),
         names: Object.fromEntries(Object.entries(names).filter(([uid]) => used.has(Number(uid)))), // ids can change, names do not
         holdings: { items: holdingsState.items, usdSek: holdingsState.usdSek, eurSek: holdingsState.eurSek, fxManual: holdingsState.fxManual },
-        lab: labState, history, buyNext: { monthly: bnState.monthly }, rebalance: { amount: rbState.amount, targets: rbState.targets }, market: bkRead(STORAGE_DATA_KEY), sheets: bkRead(STORAGE_SHEETS_KEY), autoRefresh: rf.minutes, savings: spState, goal: gtState, buffer: bfState, language: bkRead(STORAGE_LANGUAGE_KEY), tour: bkRead(STORAGE_TOUR_KEY), accountCompare: acState, benchmark: pfState, trades: tdState, taxReport: txState, accounts: axState, newsKeywords: nwSavedWords(), priceAlerts: paState, setup: bkRead(STORAGE_SETUP_KEY) };
+        lab: labState, history, buyNext: { monthly: bnState.monthly }, rebalance: { amount: rbState.amount, targets: rbState.targets }, market: bkRead(STORAGE_DATA_KEY), sheets: bkRead(STORAGE_SHEETS_KEY), autoRefresh: rf.minutes, savings: spState, goal: gtState, buffer: bfState, language: bkRead(STORAGE_LANGUAGE_KEY), tour: bkRead(STORAGE_TOUR_KEY), accountCompare: acState, benchmark: pfState, trades: tdState, taxReport: txState, accounts: axState, newsKeywords: nwSavedWords(), priceAlerts: paState, feeCalc: fcState, monthReminder: rmState, setup: bkRead(STORAGE_SETUP_KEY) };
       const url = URL.createObjectURL(new Blob([JSON.stringify(body)], { type: "application/json" }));
       const a = document.createElement("a");
       a.href = url; a.download = "dashboard_backup_" + labToday() + ".json"; a.click();
@@ -83,6 +83,8 @@
         [STORAGE_ACCOUNTS_KEY]: d.accounts ? (a => ({ accounts: a.accounts, assign: Object.fromEntries(Object.entries(a.assign).map(([id, v]) => [uid(id), v])) }))(axClean(d.accounts)) : null,
         [STORAGE_NEWS_KEYWORDS_KEY]: Array.isArray(d.newsKeywords) ? nwCleanWords(d.newsKeywords) : null,
         [STORAGE_PRICE_ALERTS_KEY]: d.priceAlerts ? paClean(d.priceAlerts) : null,
+        [STORAGE_FEE_CALC_KEY]: d.feeCalc ? fcClean(d.feeCalc) : null,
+        [STORAGE_MONTH_REMINDER_KEY]: d.monthReminder ? rmClean(d.monthReminder) : null,
         // Older backups have no setup answers: keep the ones in this browser.
         ...(d.setup ? { [STORAGE_SETUP_KEY]: setupClean(d.setup) } : {}) } };
     }

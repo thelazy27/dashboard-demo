@@ -488,6 +488,7 @@
         updateStocksView();
         calculateSimpleDCF();
         paCheck();
+        rmRender();
         switchTab("overview");
         initRefresh();
         initSetupWizard();
