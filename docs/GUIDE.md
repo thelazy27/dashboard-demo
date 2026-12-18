@@ -77,7 +77,7 @@ Below the table are four sections: Accounts & tax, Check-up, New money and Divid
 
 From the day you choose (the 25th to begin with), a yellow note on the Overview reminds you to
 put the month's saving to work. It goes away when you log a trade or press **Done for this month**.
-To get a reminder on your phone too, go to **Savings Plan**, scroll to **Monthly report**, and press
+To get a reminder on your phone too, go to **Savings Plan**, scroll to **Monthly and yearly report**, and press
 **Add to my calendar**. Open the file that downloads, and your calendar app adds a monthly reminder.
 
 ![The monthly reminder on the Overview](images/monthly-reminder.png)

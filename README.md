@@ -24,15 +24,15 @@ Health check, Currency, Fund overlap and Advisor in My Portfolio's Check-up). **
 | Tab | What you can do there |
 | --- | --- |
 | Overview | Search everything and see your portfolio at a glance. **Your portfolio over time**: its value each day, and your real return with your own deposits taken out (per year too) compared with an index fund or ETF you pick. Alerts, today's movers, coming dividends, watchlist targets, and **News** (headlines about your holdings and keywords, an optional AI summary, and US politicians' trades) |
-| My Portfolio | Enter what you own and what you paid, and see value, gain, dividends and fees, with two charts and a quick picker. Then four sections: **Accounts & tax** (put each holding in an account such as ISK, KF or depå and see value, gain and a rough yearly tax per account; log every buy, sale and dividend with the gain on each sale by the average cost method, or import them from Avanza's transaction file; get the sales of a year ready for the Swedish K4 tax form for a regular account), **Check-up** (too much in one company, sector or country and fund fees per year; how much of your money really moves with the dollar, euro and other currencies; do your funds own the same companies; advisor feedback with stress tests), **New money** (what to buy with this month's savings, and a rebalancing helper that splits new money toward a target share per holding, with an alert on the Overview when your mix drifts too far from it) and **Dividends** (a 12-month calendar, your passive income: how your yearly dividends have grown and where they could be if you keep saving, and **Received**: the dividends you logged, month by month with one colour per year) |
+| My Portfolio | Enter what you own and what you paid, and see value, gain, dividends and fees, with two charts and a quick picker. Then four sections: **Accounts & tax** (put each holding in an account such as ISK, KF or depå and see value, gain and a rough yearly tax per account; log every buy, sale and dividend with the gain on each sale by the average cost method, or import them from Avanza's or Nordnet's transaction file; get the sales of a year ready for the Swedish K4 tax form for a regular account), **Check-up** (too much in one company, sector or country and fund fees per year; how much of your money really moves with the dollar, euro and other currencies; which companies you own several times through different funds and stocks, and do your funds overlap; advisor feedback with stress tests), **New money** (what to buy with this month's savings, and a rebalancing helper that splits new money toward a target share per holding, with an alert on the Overview when your mix drifts too far from it) and **Dividends** (a 12-month calendar, your passive income: how your yearly dividends have grown and where they could be if you keep saving, and **Received**: the dividends you logged, month by month with one colour per year) |
 | Find investments | **Stocks**, **Funds** and **ETFs**: sortable tables with yield, valuation, fees, returns and risk (ETFs can also be filtered by market), with a side-by-side box and two charts each. Funds also have a **Fund score** (0 to 100 from fee, Sharpe, risk and length of history, with a sortable Score column, the best fund of each kind, and a "Pick one" flag on funds that overlap a higher-scored fund of the same kind) and a **Fee calculator**: what each fund's fee costs you in money over 10 and 20 years for your amount and monthly saving, and the cheaper fund of the same kind. **Winner Finder** ranks every security by what you care about and explains strengths and weaknesses in plain words |
 | Compare | Put up to four securities side by side, with past growth and a simple fair-value (DCF) calculator |
-| Savings Plan | **Goal tracker**: set a goal such as "1 million by 2035" and see if you are on track, ahead or behind. **When can I stop working?** (FIRE, a sub-tab of the goal tracker): the amount you need to live on your savings with the 4% rule, room for the ISK tax included, and the year your plan gets you there in a bad, middle and good case. **Monthly report**: what you put in, what the market did, your dividends and goal progress, with a "Copy as text" button. **Emergency fund**: how many months of costs your cash buffer covers, and how long until it is full. **Savings plan**: a monthly saving (optionally rising each year with inflation or your salary) with bad, middle and good returns, fees, inflation and ISK tax, shown year by year and as a chart. **ISK, KF or depå?**: which Swedish account type leaves the most after tax for your amounts |
+| Savings Plan | **Goal tracker**: set a goal such as "1 million by 2035" and see if you are on track, ahead or behind. **When can I stop working?** (FIRE, a sub-tab of the goal tracker): the amount you need to live on your savings with the 4% rule, room for the ISK tax included, and the year your plan gets you there in a bad, middle and good case. **Monthly and yearly report**: for one month, what you put in, what the market did, your dividends and goal progress; for one year (the **Year** sub-tab, made for December and January), what you saved, the return, the fees you paid and a rough ISK/KF tax worked out the way Skatteverket does it; both with a "Copy as text" button. **Emergency fund**: how many months of costs your cash buffer covers, and how long until it is full. **Savings plan**: a monthly saving (optionally rising each year with inflation or your salary) with bad, middle and good returns, fees, inflation and ISK tax, shown year by year and as a chart. **ISK, KF or depå?**: which Swedish account type leaves the most after tax for your amounts |
 | Plan & simulate | **Watchlists & Simulator**: save watchlists with target prices (price alerts), run a paper portfolio and test it against market drops. **60/40 Builder**: build a growth and dividend mix and see its yield, fees and payouts |
 
 **Data Health** (header button) shows which securities have old or missing data. **Backup** (header button) saves everything in one file and, under **Open in Excel**, downloads your holdings, trades and history as spreadsheet (CSV) files.
 
-A **monthly reminder** on the Overview asks you, from a day you choose, to put the month's saving to work and log what you bought. It goes away when you log a trade or press **Done for this month**. Change the day or turn it off under the Monthly report on the Savings Plan tab, where **Add to my calendar** also downloads a repeating reminder for your phone or computer.
+A **monthly reminder** on the Overview asks you, from a day you choose, to put the month's saving to work and log what you bought. It goes away when you log a trade or press **Done for this month**. Change the day or turn it off under the Monthly and yearly report on the Savings Plan tab, where **Add to my calendar** also downloads a repeating reminder for your phone or computer.
 
 ## Get your own copy
 
@@ -93,9 +93,9 @@ var DASHBOARD_SETTINGS = {
 - **language** picks English (`"en"`) or Swedish (`"sv"`). The **Svenska / English** button in the
   header switches it in your browser. Tabs, headings, buttons and explanations are translated; some
   sentences built from your numbers are still in English.
-- **broker** set to `"Avanza"` shows the Avanza copy-paste import and Avanza's loan-to-value
+- **broker** set to `"Avanza"` shows the Avanza copy-paste import of holdings and Avanza's loan-to-value
   (belåningsvärde) columns and cards. With `""` those parts are hidden, because the loan values
-  are Avanza's own rules.
+  are Avanza's own rules. The trade import works for both Avanza and Nordnet files, whatever this says.
 - **iskTax** switches Swedish ISK tax on in the Savings Plan tab when it first opens. Set it to
   `false` if you do not save on a Swedish ISK; it can still be switched on or off in the tab.
 - **accountTax** holds the Swedish tax rules for the "ISK, KF or depå?" calculator on the Savings
@@ -186,10 +186,11 @@ and cash-like ETFs; most are UCITS ETFs on Xetra, which Swedish and other Europe
   button's private key) and `anthropic_key.txt` (your Anthropic API key) are listed in
   `.gitignore`, so they are never shared. See
   `portfolio.example.json` for the format.
-- **Import from Avanza** (My Portfolio > Accounts & tax > Trade history) reads Avanza's transaction
-  file in your browser. Nothing is uploaded. The file lists every trade you made, so keep it private:
+- **Import from Avanza or Nordnet** (My Portfolio > Accounts & tax > Trade history) reads the
+  broker's transaction file in your browser; it sees from the columns which broker it is from. Nothing is uploaded. The file lists every trade you made, so keep it private:
   don't save it in the dashboard folder and never commit it to a repository, above all a public one.
   `.gitignore` skips all `.csv` files and files named `transaktioner*` as a safety net.
+  Nordnet rows that Nordnet cancelled later (makulerade) are left out.
 - On a shared computer, anyone using the same browser can open the dashboard and see your data.
   **Backup** > **Clear all data in this browser** removes everything the dashboard saved there.
 - Backup files and the Excel (CSV) files contain your holdings and trades too. Keep them somewhere
@@ -215,6 +216,7 @@ and cash-like ETFs; most are UCITS ETFs on Xetra, which Swedish and other Europe
 | `js/data-fallback.js` | The saved prices the dashboard uses until you run the updater |
 | `js/demo.js` | Demo mode: the made-up sample portfolio |
 | `make_demo_site.py` | Copies the dashboard into a public repository for a GitHub Pages demo (and template) |
+| `checks/check_dashboard.py`, `.github/workflows/checks.yml` | Automatic checks GitHub runs on every pull request: broken pages, missing files, Python syntax (see SETUP.md) |
 | `docs/GUIDE.md`, `docs/images/` | The picture guide for first-time users (screenshots of the demo) |
 
 ## Requirements

@@ -1981,15 +1981,19 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           <h4 class="text-sm font-bold text-white">Trade history</h4>
           <p class="text-xs text-slate-400">Log what you buy and sell, and the dividends you get. It shows the gain on each sale, and makes "Your return vs an index" on the Overview exact. You can also fill in past trades: choose "Already in My Portfolio" so your units are not counted twice.</p>
         </div>
-        <!-- Import Avanza's transaction file (js/trade-import.js) -->
-        <div data-avanza class="mt-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+        <!-- Import Avanza's or Nordnet's transaction file (js/trade-import.js) -->
+        <div class="mt-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="max-w-2xl">
-              <h4 class="text-xs font-semibold text-white">Import from Avanza</h4>
-              <p class="mt-1 text-xs text-slate-400">Fill in the history from Avanza instead of typing it. On avanza.se, open Transaktioner (under Min ekonomi), choose the dates, and press Exportera transaktioner. Then pick the downloaded file here. You check everything before it is added.</p>
+              <h4 class="text-xs font-semibold text-white">Import from Avanza or Nordnet</h4>
+              <p class="mt-1 text-xs text-slate-400">Fill in the history from your broker instead of typing it. Then pick the downloaded file here; the dashboard sees which broker it is from. You check everything before it is added.</p>
+              <ul class="mt-1 list-disc pl-4 text-xs text-slate-400">
+                <li>Avanza: on avanza.se, open Transaktioner (under Min ekonomi), choose the dates, and press Exportera transaktioner.</li>
+                <li>Nordnet: on nordnet.se, open Transaktioner och notor, choose the dates and accounts, and press the export button (it saves a CSV file).</li>
+              </ul>
               <p class="mt-1 text-xs text-slate-400">The file is read in this browser only. It is never uploaded or sent anywhere.</p>
             </div>
-            <label class="cursor-pointer rounded-lg border border-cyan-500/50 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/10 focus-within:border-cyan-400">Choose Avanza file (CSV)<input type="file" accept=".csv,.txt,text/csv" class="sr-only" onchange="tiPick(this)"></label>
+            <label class="cursor-pointer rounded-lg border border-cyan-500/50 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/10 focus-within:border-cyan-400">Choose transaction file (CSV)<input type="file" accept=".csv,.txt,text/csv" class="sr-only" onchange="tiPick(this)"></label>
           </div>
           <p class="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">Keep this file private: it lists every trade you made. Do not save it in the dashboard folder, and never put it in a GitHub repository, above all a public one. Delete it from Downloads once it is imported.</p>
           <div id="tiPreview" class="mt-3 hidden rounded-xl border border-cyan-500/30 bg-slate-950/70 p-3"></div>
@@ -2631,21 +2635,43 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
         </div>
       </section>
 
-      <!-- Monthly report: saving, market change, dividends and goal progress for one month (js/monthly-report.js) -->
+      <!-- Monthly and yearly report: one month (js/monthly-report.js) or one year (js/year-report.js) -->
       <section id="mrPanel" class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold text-white">Monthly report</h2>
-            <p class="mt-1 text-xs text-slate-400">A short summary of one month: what you put in, what the market did, your dividends and how far you are toward your goal.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="flex items-center gap-2 text-xs font-medium text-slate-300" for="mrMonth">Month
-              <select id="mrMonth" onchange="mrPick(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-white"></select>
-            </label>
-            <button type="button" onclick="mrCopy()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Copy as text</button>
-          </div>
+        <h2 class="text-base font-bold text-white">Monthly and yearly report</h2>
+        <div class="subtabs mt-3" role="tablist" aria-label="Monthly and yearly report">
+          <button type="button" role="tab" data-subtab="mrMonthPanel">Month</button>
+          <button type="button" role="tab" data-subtab="yrPanel">Year</button>
         </div>
-        <div id="mrBody" class="mt-3"></div>
+        <div id="mrMonthPanel" class="subtab-panel mt-3">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h4 class="text-sm font-bold text-white">Monthly report</h4>
+              <p class="mt-1 text-xs text-slate-400">A short summary of one month: what you put in, what the market did, your dividends and how far you are toward your goal.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="flex items-center gap-2 text-xs font-medium text-slate-300" for="mrMonth">Month
+                <select id="mrMonth" onchange="mrPick(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-white"></select>
+              </label>
+              <button type="button" onclick="mrCopy()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Copy as text</button>
+            </div>
+          </div>
+          <div id="mrBody" class="mt-3"></div>
+        </div>
+        <div id="yrPanel" class="subtab-panel mt-3">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h4 class="text-sm font-bold text-white">Your year in numbers</h4>
+              <p class="mt-1 text-xs text-slate-400">Look back on a whole year, for example in December: what you saved, the return, the fees you paid and the ISK tax for the year.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="flex items-center gap-2 text-xs font-medium text-slate-300" for="yrYear">Year
+                <select id="yrYear" onchange="yrPick(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-white"></select>
+              </label>
+              <button type="button" onclick="yrCopy()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Copy as text</button>
+            </div>
+          </div>
+          <div id="yrBody" class="mt-3"></div>
+        </div>
         <!-- Monthly reminder settings (js/month-reminder.js) -->
         <div id="rmSettings" class="mt-4 border-t border-slate-800 pt-3"></div>
       </section>
@@ -3098,6 +3124,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
   <script src="js/buffer.js"></script>
   <script src="js/fire.js"></script>
   <script src="js/account-compare.js"></script>
+  <script src="js/year-report.js"></script>
   <script src="js/setup-wizard.js"></script>
   <script src="js/backup.js"></script>
   <script src="js/csv-export.js"></script>

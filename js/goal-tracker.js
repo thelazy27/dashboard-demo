@@ -169,6 +169,7 @@
 
       gtRenderTrack(saved, money);
       if (typeof renderMonthlyReport === "function") renderMonthlyReport(); // uses the goal and the plan's monthly saving
+      if (typeof renderYearReport === "function") renderYearReport(); // uses the plan's monthly saving
       if (typeof renderBuffer === "function") renderBuffer(); // uses the plan's monthly saving
     }
 

@@ -1,0 +1,35 @@
+# Automatic checks: GitHub runs these on every pull request (and on each push to main).
+# They open the dashboard in a browser on GitHub's computer and look for broken pages.
+# The script that does the work is checks/check_dashboard.py; see "Automatic checks" in SETUP.md.
+name: Dashboard checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: # adds a "Run workflow" button on the Actions page
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check the dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the files
+        uses: actions/checkout@v7
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the test browser
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Check the dashboard
+        run: python checks/check_dashboard.py

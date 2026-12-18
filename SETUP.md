@@ -35,7 +35,7 @@ colons. Keep the quotes and commas.
 | --- | --- |
 | `homeCurrency` | `"SEK"`, `"USD"` or `"EUR"`. Portfolio totals, dividends and fees are shown in it. |
 | `currencyShort` | What chart axes show after a number, for example `"kr"`, `"$"` or `"€"`. |
-| `broker` | `"Avanza"` if you use Avanza, otherwise `""`. This shows or hides the Avanza import and loan-to-value parts. |
+| `broker` | `"Avanza"` if you use Avanza, otherwise `""`. This shows or hides the Avanza copy-paste import of holdings and the loan-to-value parts. The trade history import reads both Avanza and Nordnet files either way. |
 | `language` | `"en"` for English or `"sv"` for Swedish. The **Svenska / English** button in the header switches it in your browser too. Most fixed texts are translated; some sentences built from your numbers are still in English. To translate more, add lines to `js/lang-sv.js`. |
 | `iskTax` | `true` to start the Savings Plan with Swedish ISK tax included, `false` if you do not save on an ISK. |
 | `setupWizard` | `true` opens the setup wizard by itself the first time (in a browser with no holdings saved), `false` never by itself. The **Setup** button always works. |
@@ -45,7 +45,7 @@ colons. Keep the quotes and commas.
 | `benchmarks` | "Your return vs an index" on the Overview: the funds or ETFs suggested first to compare your return with, by their exact names from Find investments (Funds or ETFs), for example `["Vanguard FTSE All-World UCITS ETF"]`. The first one with a price history is the starting choice. Funds without a Yahoo ticker have no price history and are skipped. |
 | `healthLimits` | The health check on My Portfolio: the most you want in one company (`holding`), one sector and one country, in percent, plus `cheapFee`, the yearly fee of a cheap index fund in percent. The starting values are `10`, `30`, `60` and `0.2`. |
 | `newsKeywords` | The starting list of words the News panel on the Overview flags (you can also use **Edit keywords** in the panel), for example `["utdelning", "rapport"]`. Whole words, any case; end a word with `*` to match words that start with it. |
-| `monthlyReminder` | The day of the month (1 to 28) from which the Overview reminds you to log the month's saving and trades, for example `25`. `0` turns it off. You can also change it under the Monthly report on the Savings Plan tab. |
+| `monthlyReminder` | The day of the month (1 to 28) from which the Overview reminds you to log the month's saving and trades, for example `25`. `0` turns it off. You can also change it under the Monthly and yearly report on the Savings Plan tab. |
 | `csvStyle` | The format of the **Open in Excel** files in the Backup window: `"sv"` (semicolons and decimal commas, for Excel in Swedish) or `"en"` (commas and decimal points, for Excel in English). |
 | `newsYahoo` | `true` also fetches Yahoo Finance headlines per stock, `false` skips them. |
 | `newsSourcesOff` | News sources to skip, for example `["Cision"]`. The sources are Placera, Affärsvärlden, Cision, Riksbanken, Federal Reserve, ECB, Finansinspektionen and SCB. |
@@ -202,6 +202,55 @@ only gets a clean copy: `make_demo_site.py` copies just the files Git tracks, wi
 
 The demo uses the prices saved in `js/data-fallback.js`, so they are as old as your last update.
 Visitors' changes are saved only in their own browser.
+
+## 10. Automatic checks on GitHub
+
+Each time a pull request is opened or updated (and each time something lands on `main`),
+GitHub opens the dashboard in a browser on its own computer and looks for broken pages. You do
+not have to set anything up: the file `.github/workflows/checks.yml` turns it on. It checks:
+
+- **Python syntax:** every `.py` file, such as the price script, must be valid Python.
+- **Missing files:** every file the HTML loads, and every link or picture in the `.md` guides,
+  must exist.
+- **Export copy:** `build_export_source.py` must run without an error.
+- **Browser:** `dashboard.html` is opened straight from disk, normally, in demo mode and at
+  phone width. Every tab and sub-tab is opened once, and any JavaScript error or file that fails
+  to load counts as a problem. The browser starts empty, so your own holdings are never used.
+
+A run takes two or three minutes. On a private repository it uses GitHub's free Actions minutes
+(2,000 a month on a free account), so a few runs a day costs nothing.
+
+### Reading the result, step by step
+
+1. Open the pull request on GitHub. Scroll down to the box above the comment field. After a
+   minute it shows **Dashboard checks / Check the dashboard** with a yellow dot (running), a
+   green tick (passed) or a red cross (failed).
+2. A green tick means nothing broken was found. You can merge as usual.
+3. A red cross means something is broken. Press **Details** next to it. This opens the run.
+4. On the run page, the **Summary** lists each problem on one line, for example
+   `[browser] demo mode, tab 'savings': JavaScript error: ... (in js/savings.js line 261)`.
+   The first word says which check found it, then where (which run and tab), then what, and the
+   file and line to look at.
+5. For the full text, press **Check the dashboard** in the left menu, then open the step
+   **Check the dashboard**. Every problem has a `FAIL` line.
+6. Fix the problem on the same branch and push again (or ask Claude to). GitHub runs the checks
+   again by itself, and the red cross turns green when it is fixed.
+7. If a run failed on something outside the dashboard, such as "could not load
+   https://cdn.tailwindcss.com" while a website was down, press **Re-run jobs** (top right of the
+   run page), then **Re-run failed jobs**.
+
+You can also see every run under the **Actions** tab of the repository, and start one by hand
+there: choose **Dashboard checks** on the left, then **Run workflow**.
+
+### Running the checks on your own computer
+
+```
+py -m pip install playwright
+py -m playwright install chromium
+py checks/check_dashboard.py
+```
+
+It prints the same lines and ends with "All checks passed." or a list of problems.
 
 ## Adding and removing securities
 

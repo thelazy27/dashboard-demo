@@ -1,7 +1,8 @@
     // =========================================================================
-    // IMPORT FROM AVANZA (My Portfolio > Accounts & tax > Trade history): reads the
-    // transaction file you download from Avanza ("Exportera transaktioner", a CSV file)
-    // and adds its buys, sales and dividends to the trade history (trades.js).
+    // IMPORT FROM AVANZA OR NORDNET (My Portfolio > Accounts & tax > Trade history): reads the
+    // transaction file you download from Avanza ("Exportera transaktioner") or Nordnet
+    // (Transaktioner och notor > Exportera, a tab-separated UTF-16 file) and adds its buys,
+    // sales and dividends to the trade history (trades.js). Which one it is comes from the column names.
     //
     // The file is read in this browser only: nothing is uploaded or sent anywhere.
     // Rows already in the trade history are skipped, so the same file (or a longer one
@@ -12,6 +13,7 @@
     // work: Datum; Konto; Typ av transaktion; Värdepapper/beskrivning; Antal; Kurs;
     // Belopp; (Transaktionsvaluta;) Courtage; (Valutakurs;) Valuta or Instrumentvaluta; ISIN.
     // Belopp and Courtage are in SEK; Kurs is in the security's own currency.
+    // Nordnet: see tiColumns. Rows Nordnet cancelled later (Makuleringsdatum) are left out.
     // =========================================================================
     const STORAGE_TRADE_IMPORT_KEY = "dashboard_trade_import_v1";
     const tiState = { names: {} };
@@ -30,10 +32,15 @@
       try { localStorage.setItem(STORAGE_TRADE_IMPORT_KEY, JSON.stringify({ names: tiState.names })); } catch (e) { console.warn("Could not save the import choices:", e); }
     }
 
-    // Text of the file: UTF-8, or the older Windows encoding if that fails.
+    // Text of the file: UTF-16 (Nordnet), UTF-8, or the older Windows encoding if that fails.
     function tiDecode(buf) {
       let text;
-      try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+      const b = new Uint8Array(buf.slice ? buf.slice(0, 4) : buf);
+      // Nordnet's file is UTF-16 with a byte order mark; without one, many zero bytes give it away.
+      const z = new Uint8Array(buf).subarray(0, 400), zeroOdd = z.filter((v, i) => i % 2 === 1 && v === 0).length;
+      if (b[0] === 0xFF && b[1] === 0xFE || (z.length > 8 && zeroOdd > z.length / 4)) text = new TextDecoder("utf-16le").decode(buf);
+      else if (b[0] === 0xFE && b[1] === 0xFF) text = new TextDecoder("utf-16be").decode(buf);
+      else try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); }
       catch (e) { text = new TextDecoder("windows-1252").decode(buf); }
       return text.replace(/^\uFEFF/, "");
     }
@@ -76,7 +83,7 @@
     const tiNorm = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ")
       .split(" ").filter(w => w && !TI_DROP.has(w)).join(" ");
 
-    // Finds the dashboard security for an Avanza name: a remembered choice, the same name, or one name that starts the other.
+    // Finds the dashboard security for a name in the file: a remembered choice, the same name, or one name that starts the other.
     function tiGuess(name, isin, assets) {
       const byUid = new Map(assets.map(a => [a.uid, a]));
       const saved = (isin && tiState.names[isin]) || tiState.names[tiNorm(name)];
@@ -90,30 +97,66 @@
       return { uid: null, how: "none" };
     }
 
-    // Reads the rows of an Avanza file. Returns null when it does not look like one.
-    function tiParse(text) {
-      const rows = tiSplit(text);
-      if (rows.length < 1) return null;
-      const head = rows[0].map(h => h.trim().toLowerCase());
+    // The kind of each row, from its transaction type. Avanza writes "Köp", Nordnet "KÖPT"; Nordnet's
+    // English, Norwegian and Danish words are here too. null = not a trade (deposits, fees, interest).
+    function tiKind(type) {
+      if (/rättelse|makuler|cancel|annuller/.test(type)) return null;
+      if (/^(köp|köpt|kjøp|kjøpt|køb|købt|buy|bought)\b/.test(type)) return "buy";
+      if (/^(sälj|sålt|sålda|salg|solgt|sold|sell)\b/.test(type)) return "sell";
+      if (/kupskatt|källskatt|kildeskat|withholding/.test(type)) return "tax";
+      if (/^(utdelning|utbytte|udbytte|dividend)/.test(type)) return "div";
+      return null;
+    }
+
+    // Finds the columns of an Avanza or a Nordnet file by their names. Returns null for any other file.
+    function tiColumns(head) {
       const col = (...names) => {
         for (const n of names) { const i = head.findIndex(h => h === n || h.startsWith(n + " ") || h.startsWith(n + "(")); if (i >= 0) return i; }
         return -1;
       };
-      const c = { date: col("datum"), account: col("konto"), type: col("typ av transaktion", "transaktionstyp", "typ"), name: col("värdepapper/beskrivning", "värdepapper", "beskrivning"),
-        qty: col("antal"), price: col("kurs"), amount: col("belopp"), fee: col("courtage"), cur: col("instrumentvaluta", "valuta"), isin: col("isin") };
-      if (c.date < 0 || c.type < 0 || c.name < 0 || c.amount < 0) return null;
+      // Nordnet: Id; Bokföringsdag; Affärsdag; Likviddag; Depå; Transaktionstyp; Värdepapper; ISIN; Antal; Kurs;
+      // Ränta; Total Avgift; Valuta; Belopp; Valuta; ... Växlingskurs; ... Makuleringsdatum. The "Valuta" right after
+      // Belopp is the currency of the amount. Kurs is in the security's own currency, which the file does not name.
+      const nn = { date: col("affärsdag", "handelsdag", "trade date", "bokföringsdag", "bokføringsdag"), type: col("transaktionstyp", "transaksjonstype", "transaction type"),
+        name: col("värdepapper", "verdipapir", "værdipapirer", "security"), amount: col("belopp", "beløp", "beløb", "amount") };
+      if (nn.date >= 0 && nn.type >= 0 && nn.name >= 0 && nn.amount >= 0 && col("typ av transaktion") < 0 && head[nn.date] !== "datum") {
+        const after = head[nn.amount + 1] || "";
+        return Object.assign(nn, { broker: "Nordnet", account: col("depå", "depot", "portfolio", "konto"), qty: col("antal", "antall", "quantity"), price: col("kurs", "price"),
+          fee: col("total avgift", "totala avgifter", "avgifter", "totale avgifter", "samlede afgifter", "total fees", "courtage"), cur: -1, feeCur: -1,
+          amtCur: /^(valuta|currency)\b/.test(after) ? nn.amount + 1 : -1, isin: col("isin"), cancelled: col("makuleringsdatum", "makuleringsdato", "cancellation date") }, (() => {
+          const f = col("total avgift", "totala avgifter", "avgifter", "totale avgifter", "samlede afgifter", "total fees", "courtage");
+          return { feeCur: f >= 0 && /^(valuta|currency)\b/.test(head[f + 1] || "") ? f + 1 : -1 };
+        })());
+      }
+      // Avanza: Datum; Konto; Typ av transaktion; Värdepapper/beskrivning; Antal; Kurs; Belopp; Courtage; Valuta; ISIN.
+      const c = { broker: "Avanza", date: col("datum"), account: col("konto"), type: col("typ av transaktion", "transaktionstyp", "typ"), name: col("värdepapper/beskrivning", "värdepapper", "beskrivning"),
+        qty: col("antal"), price: col("kurs"), amount: col("belopp"), fee: col("courtage"), cur: col("instrumentvaluta", "valuta"), amtCur: -1, feeCur: -1, isin: col("isin"), cancelled: -1 };
+      return c.date < 0 || c.type < 0 || c.name < 0 || c.amount < 0 ? null : c;
+    }
+
+    // Reads the rows of an Avanza or Nordnet file. Returns null when it looks like neither.
+    function tiParse(text) {
+      const rows = tiSplit(text);
+      if (rows.length < 1) return null;
+      const c = tiColumns(rows[0].map(h => h.trim().toLowerCase()));
+      if (!c) return null;
       const get = (r, k) => c[k] < 0 ? "" : String(r[c[k]] || "").trim();
-      const out = { rows: [], other: {}, bad: 0, accounts: [] };
+      const out = { broker: c.broker, rows: [], other: {}, bad: 0, accounts: [] };
       const tax = [];
       rows.slice(1).forEach(r => {
         const type = get(r, "type").toLowerCase(), d = get(r, "date").slice(0, 10), name = get(r, "name"), account = get(r, "account");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !name) { out.bad++; return; }
-        const t = /rättelse|makuler/.test(type) ? null : /^(köp|köpt)\b/.test(type) ? "buy" : /^(sälj|sålt|sålda)\b/.test(type) ? "sell" : /^utdelning/.test(type) ? "div" : /källskatt/.test(type) ? "tax" : null;
+        // A Nordnet row that was cancelled later has a cancellation date; it and the row that undoes it are both left out.
+        if (get(r, "cancelled") || /makuler/.test(type)) { out.other["Cancelled (makulerad)"] = (out.other["Cancelled (makulerad)"] || 0) + 1; return; }
+        const t = tiKind(type);
         if (!t) { const k = get(r, "type") || "Unknown"; out.other[k] = (out.other[k] || 0) + 1; return; }
         if (account && !out.accounts.includes(account)) out.accounts.push(account);
         const row = { t, d, name, account, isin: get(r, "isin").toUpperCase(), q: Math.abs(tiNum(get(r, "qty")) || 0), p: Math.abs(tiNum(get(r, "price")) || 0),
-          amt: tiNum(get(r, "amount")), fee: Math.abs(tiNum(get(r, "fee")) || 0), cur: get(r, "cur").toUpperCase() };
+          amt: tiNum(get(r, "amount")), fee: Math.abs(tiNum(get(r, "fee")) || 0), cur: get(r, "cur").toUpperCase(), amtCur: get(r, "amtCur").toUpperCase() || "SEK" };
         if (row.cur === "GBX") row.cur = "GBp";
+        // A fee in another currency than the amount (Nordnet names both) is turned into the amount's currency.
+        const feeCur = get(r, "feeCur").toUpperCase();
+        if (row.fee && feeCur && feeCur !== row.amtCur && tdCur(feeCur)) row.fee *= getFxRateToHome(feeCur) / getFxRateToHome(row.amtCur);
         if (t === "tax") { tax.push(row); return; }
         if (row.amt === null || (t !== "div" && !row.q)) { out.bad++; return; }
         out.rows.push(row);
@@ -128,16 +171,24 @@
       return out;
     }
 
-    // One Avanza row as a trade for trades.js, or null.
-    function tiTrade(row, uid) {
-      const toHome = getFxRateToHome("SEK");
+    // One file row as a trade for trades.js, or null. asset is the dashboard security it was matched to.
+    function tiTrade(row, uid, asset) {
+      const toHome = getFxRateToHome(row.amtCur || "SEK");
       if (row.t === "div") return tdCleanItem({ uid, t: "div", d: row.d, amt: Math.round(row.amt * toHome * 100) / 100 });
-      // What the units cost (or brought in) without the fee, in SEK. Belopp is the money that left or reached the account.
+      // What the units cost (or brought in) without the fee. Belopp is the money that left or reached the account
+      // (in SEK, or in the currency Nordnet names next to it); the fee is in the same currency.
       const fee = row.fee, money = Math.abs(row.amt), gross = row.t === "buy" ? money - fee : money + fee;
       if (!(gross > 0)) return null;
       const perUnitHome = gross / row.q * toHome;
       const x = { uid, t: row.t, d: row.d, q: row.q, fee: fee ? Math.round(fee * toHome * 100) / 100 : null };
-      if (row.p > 0 && tdCur(row.cur) && row.cur !== HOME_CUR) Object.assign(x, { p: row.p, cur: row.cur, fx: perUnitHome / row.p }); // the rate of that day, from the amounts
+      // The price's currency: from the file (Avanza), or else the security's own currency (Nordnet does not name it).
+      // The second is used only if the rate it gives is near today's, so a price that was really in SEK is not misread.
+      let cur = row.cur;
+      if (!cur && asset && asset.raw) {
+        const own = tdCur(String(asset.raw.currency || "").toUpperCase().replace("GBX", "GBp")), now = own ? getFxRateToHome(own) : 0;
+        if (own && own !== HOME_CUR && row.p > 0 && now > 0) { const r = perUnitHome / row.p / now; if (r > 0.6 && r < 1.6) cur = own; }
+      }
+      if (row.p > 0 && tdCur(cur) && cur !== HOME_CUR) Object.assign(x, { p: row.p, cur, fx: perUnitHome / row.p }); // the rate of that day, from the amounts
       else Object.assign(x, { p: Math.round(perUnitHome * 1e6) / 1e6, cur: HOME_CUR });
       return tdCleanItem(x);
     }
@@ -150,7 +201,7 @@
       const p = tiPending;
       if (!p) return null;
       const ticked = new Set([...document.querySelectorAll("#tiPreview input[data-ti-account]")].filter(el => el.checked).map(el => el.dataset.tiAccount));
-      const assets = getUnifiedAssets(), byName = new Map(assets.map(a => [a.name, a.uid]));
+      const assets = getUnifiedAssets(), byName = new Map(assets.map(a => [a.name, a.uid])), byUid = new Map(assets.map(a => [a.uid, a]));
       const pick = new Map();
       document.querySelectorAll("#tiPreview input[data-ti-sec]").forEach(el => { pick.set(el.dataset.tiSec, byName.get(el.value.trim()) || null); });
       const have = new Map();
@@ -160,7 +211,7 @@
         if (p.accounts.length > 1 && !ticked.has(row.account)) return;
         const uid = pick.get(row.isin || row.name);
         if (!uid) { plan.unmatched++; return; }
-        const x = tiTrade(row, uid);
+        const x = tiTrade(row, uid, byUid.get(uid));
         if (!x) { plan.unmatched++; return; }
         const k = tiKey(x);
         if (have.get(k)) { have.set(k, have.get(k) - 1); plan.dup++; return; }
@@ -175,7 +226,7 @@
       if (!f) return;
       let parsed = null;
       try { parsed = tiParse(tiDecode(await f.arrayBuffer())); } catch (e) { console.warn("Could not read the file:", e); }
-      if (!parsed) { tiPending = null; renderTradeImport(); showToast("That does not look like Avanza's transaction file. Nothing was changed."); return; }
+      if (!parsed) { tiPending = null; renderTradeImport(); showToast("That does not look like a transaction file from Avanza or Nordnet. Nothing was changed."); return; }
       tiPending = Object.assign(parsed, { fileName: f.name });
       renderTradeImport();
     };
@@ -207,10 +258,10 @@
       });
       tdSave();
       if (update) savePersistedHoldings();
-      const count = r.plan.add.length;
+      const count = r.plan.add.length, p = tiPending;
       tiPending = null;
       renderCurrentPortfolioView();
-      showToast("Added " + count + " rows from the Avanza file to the trade history." + (update ? " My Portfolio was updated too." : "") + " You can delete the file from your Downloads folder now.");
+      showToast("Added " + count + " rows from the " + p.broker + " file to the trade history." + (update ? " My Portfolio was updated too." : "") + " You can delete the file from your Downloads folder now.");
     };
 
     function renderTradeImport() {
@@ -238,20 +289,20 @@
       const other = Object.entries(p.other);
       const span = p.rows.length ? p.rows.reduce((m, x) => x.d < m ? x.d : m, p.rows[0].d) + " to " + p.rows.reduce((m, x) => x.d > m ? x.d : m, p.rows[0].d) : "";
       box.innerHTML = '<p class="text-sm font-semibold text-white">Check the file before adding it</p>' +
-        '<p class="mt-1 text-xs text-slate-300">' + dhEsc(p.fileName) + ": " + p.rows.length + " buys, sales and dividends" + (span ? ", " + span : "") + "." +
+        '<p class="mt-1 text-xs text-slate-300">' + dhEsc(p.fileName) + " (" + p.broker + "): " + p.rows.length + " buys, sales and dividends" + (span ? ", " + span : "") + "." +
         (other.length ? " Not imported (not trades): " + other.map(([k, n]) => dhEsc(k) + " " + n).join(", ") + "." : "") + (p.bad ? " " + p.bad + " rows could not be read." : "") + "</p>" +
         (p.accounts.length > 1 ? '<fieldset class="mt-3"><legend class="text-xs font-semibold text-white">Accounts to import</legend><div class="mt-1 flex flex-wrap gap-3">' +
           p.accounts.map(acc => '<label class="flex items-center gap-1.5 text-xs text-slate-300"><input type="checkbox" checked data-ti-account="' + dhEsc(acc) + '" onchange="tiUpdateCounts()"> <span>' + dhEsc(acc) + "</span></label>").join("") + "</div></fieldset>" : "") +
         '<h4 class="mt-3 text-xs font-semibold text-white">Which security is each one?</h4>' +
         '<p class="text-xs text-slate-400">Type to search. A security that is not in the dashboard: add it on My Portfolio first, then import the file again (rows added already are skipped).</p>' +
         '<datalist id="tiAssetList">' + list.map(a => '<option value="' + dhEsc(a.name) + '"></option>').join("") + "</datalist>" +
-        '<div class="table-scroll mt-1" style="max-height:20rem"><table class="w-full border-collapse text-left text-xs" style="min-width:560px"><thead><tr class="text-slate-400">' + labTh("In the Avanza file") + labTh("Rows", 1) + labTh("In the dashboard") + "</tr></thead><tbody>" + secRows + "</tbody></table></div>" +
+        '<div class="table-scroll mt-1" style="max-height:20rem"><table class="w-full border-collapse text-left text-xs" style="min-width:560px"><thead><tr class="text-slate-400">' + labTh("In the " + p.broker + " file") + labTh("Rows", 1) + labTh("In the dashboard") + "</tr></thead><tbody>" + secRows + "</tbody></table></div>" +
         '<fieldset class="mt-3 text-xs text-slate-300"><legend class="font-semibold text-white">Does this change My Portfolio?</legend>' +
           '<label class="mt-1 flex items-center gap-1.5"><input type="radio" name="tiKind" checked> <span>No, my holdings are already on My Portfolio: only add the trades to the history</span></label>' +
           '<label class="mt-1 flex items-center gap-1.5"><input id="tiUpdate" type="radio" name="tiKind"> <span>Yes, also update the units and prices on My Portfolio (for trades not entered there yet)</span></label></fieldset>' +
         '<p id="tiCounts" class="mt-3 text-xs text-cyan-200" aria-live="polite"></p>' +
         '<div class="mt-2 flex flex-wrap gap-2"><button id="tiApplyBtn" type="button" onclick="tiApply()" class="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-40">Add to trade history</button>' +
         '<button type="button" onclick="tiCancel()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Cancel</button></div>' +
-        '<p class="mt-2 text-xs text-slate-400">Dividends are what reached your account, with foreign tax already taken off. Prices in another currency use the exchange rate of the trade day, worked out from the amounts in the file. Check the result against Avanza before using it for tax.</p>';
+        '<p class="mt-2 text-xs text-slate-400">Dividends are what reached your account, with foreign tax already taken off. Prices in another currency use the exchange rate of the trade day, worked out from the amounts in the file. Check the result against ' + p.broker + ' before using it for tax.</p>';
       tiUpdateCounts();
     }
