@@ -26,3 +26,10 @@ __pycache__/
 
 # The public demo copy made by make_demo_site.py (it has its own Git repository)
 demo_site/
+
+# Broker export files (for example Avanza's transaktioner_*.csv): they list every trade you made.
+# Keep them out of the repository, above all a public one. No .csv file belongs in it.
+*.csv
+*.CSV
+transaktioner*
+Transaktioner*

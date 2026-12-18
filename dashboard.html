@@ -136,6 +136,12 @@
               <button type="button" onclick="csvExport('history')" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Portfolio history</button>
             </div>
           </div>
+          <!-- Clear everything for a shared computer (js/backup.js) -->
+          <div class="mt-4 border-t border-slate-800 pt-4">
+            <h4 class="text-sm font-bold text-white">Clear all data</h4>
+            <p class="mt-1 text-xs text-slate-400">On a shared computer, anyone using this browser can open the dashboard and see your holdings and trades. This removes everything the dashboard has saved in this browser, as if it were new. Save a full backup first if you want to keep it. Backup and Excel files you downloaded are not removed: delete them yourself.</p>
+            <button type="button" onclick="bkClearAll()" class="mt-3 rounded-lg border border-rose-500/50 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">Clear all data in this browser</button>
+          </div>
         </section>
   </dialog>
 
@@ -1940,6 +1946,19 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
           <h4 class="text-sm font-bold text-white">Trade history</h4>
           <p class="text-xs text-slate-400">Log what you buy and sell, and the dividends you get. It shows the gain on each sale, and makes "Your return vs an index" on the Overview exact. You can also fill in past trades: choose "Already in My Portfolio" so your units are not counted twice.</p>
         </div>
+        <!-- Import Avanza's transaction file (js/trade-import.js) -->
+        <div data-avanza class="mt-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="max-w-2xl">
+              <h4 class="text-xs font-semibold text-white">Import from Avanza</h4>
+              <p class="mt-1 text-xs text-slate-400">Fill in the history from Avanza instead of typing it. On avanza.se, open Transaktioner (under Min ekonomi), choose the dates, and press Exportera transaktioner. Then pick the downloaded file here. You check everything before it is added.</p>
+              <p class="mt-1 text-xs text-slate-400">The file is read in this browser only. It is never uploaded or sent anywhere.</p>
+            </div>
+            <label class="cursor-pointer rounded-lg border border-cyan-500/50 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/10 focus-within:border-cyan-400">Choose Avanza file (CSV)<input type="file" accept=".csv,.txt,text/csv" class="sr-only" onchange="tiPick(this)"></label>
+          </div>
+          <p class="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">Keep this file private: it lists every trade you made. Do not save it in the dashboard folder, and never put it in a GitHub repository, above all a public one. Delete it from Downloads once it is imported.</p>
+          <div id="tiPreview" class="mt-3 hidden rounded-xl border border-cyan-500/30 bg-slate-950/70 p-3"></div>
+        </div>
         <form id="tdForm" onsubmit="tdAdd(event)" class="mt-3 flex flex-wrap items-end gap-3">
           <label class="text-xs text-slate-300">Type<select id="tdType" onchange="tdFormMode()" class="mt-1 block w-32 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"><option value="buy">Bought</option><option value="sell">Sold</option><option value="div">Dividend received</option></select></label>
           <label class="text-xs text-slate-300">Security<select id="tdUid" onchange="tdFormMode()" class="mt-1 block w-56 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"></select></label>
@@ -2998,6 +3017,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
   <script src="js/help.js"></script>
   <script src="js/accounts.js"></script>
   <script src="js/trades.js"></script>
+  <script src="js/trade-import.js"></script>
   <script src="js/dividend-received.js"></script>
   <script src="js/tax-report.js"></script>
   <script src="js/history.js"></script>

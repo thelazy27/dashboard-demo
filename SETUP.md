@@ -71,6 +71,7 @@ Then:
    Under **Accounts** there, choose which account (ISK, KF, depå) each holding is in.
    From then on, log each buy, sale and dividend in the **Trade history** there (a new trade also updates the holding).
    To fill in older trades, choose "Already in My Portfolio" so the units are not counted twice.
+   With Avanza you can skip the typing, see **Import your trades from Avanza** below.
 3. Press **Backup** in the header and use **Save full backup** now and then. It saves everything you entered
    to a file you can restore later or on another computer.
 
@@ -221,6 +222,34 @@ Visitors' changes are saved only in their own browser.
   (London in pence, GBp) and totals are converted to your home currency with the latest rates.
 - **Removing:** take the line out of the ticker list. The security stays in the dashboard with its
   last price, because saved holdings and watchlists refer to it by its id.
+
+## Import your trades from Avanza
+
+Instead of typing every old buy, sale and dividend, you can read them from a file Avanza gives you.
+
+1. Log in on avanza.se and open **Transaktioner** (under **Min ekonomi**).
+2. Choose the dates you want (for example from the day you opened the account) and press
+   **Exportera transaktioner**. A `.csv` file lands in your Downloads folder.
+3. In the dashboard, go to **My Portfolio** > **Accounts & tax** > **Trade history** and press
+   **Choose Avanza file (CSV)**. Pick the file.
+4. Check the list: each name in the Avanza file is matched to a security in the dashboard. Fix a
+   wrong guess by typing another name, or leave the box empty to skip it. A security the dashboard
+   does not have yet: add it on My Portfolio first, then import the file again.
+5. Choose if My Portfolio should change too. If your holdings are already entered there, keep the
+   first choice ("only add the trades to the history"), so nothing is counted twice.
+6. Press **Add to trade history**. Importing the same file again later adds only the new rows.
+7. Delete the file from your Downloads folder.
+
+The file is read in your browser only and is never uploaded. Deposits, withdrawals and interest are
+not imported, only buys, sales and dividends (foreign tax is taken off the dividend).
+
+> **Warning: never commit your export file.** It lists every trade you made. Do not save it inside
+> the dashboard folder, and never put it in a GitHub repository, above all a public one. The
+> `.gitignore` file already skips all `.csv` files and files named `transaktioner*` in case one ends
+> up there by mistake, but the safest place is outside the folder. The same goes for backup and
+> Excel files you download from the dashboard.
+>
+> On a shared computer, use **Backup** > **Clear all data in this browser** when you are done.
 
 ## If something looks wrong
 
