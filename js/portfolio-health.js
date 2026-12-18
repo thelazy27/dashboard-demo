@@ -39,9 +39,10 @@
       // "Global X" is a fund company, not a region.
       const t = (a.category || "") + " " + a.name.replace(/global x/i, "");
       const rules = [[/emerging|tillväxtmarknad/i, "Emerging markets", true], [/global|world|acwi|all-world|international/i, "Global", true],
-        [/europe|europa|euro stoxx|stoxx/i, "Europe", true], [/nordic|norden|nordisk|scandinav/i, "Nordic countries", true],
+        [/europe|europa|euro stoxx|stoxx|\beuro\b|\beur\b|eurozone/i, "Europe", true], [/nordic|norden|nordisk|scandinav/i, "Nordic countries", true],
         [/asia|asien|pacific/i, "Asia", true], [/\bjapan/i, "Japan", false], [/\bindia|indien/i, "India", false], [/\bchina|kina/i, "China", false],
-        [/\busa\b|\bus\b|s&p|nasdaq|amerika|north america/i, "USA", false],
+        [/\bdax\b|germany|tyskland/i, "Germany", false],
+        [/\busa\b|\bus\b|s&p|nasdaq|amerika|north america|russell/i, "USA", false],
         [/swed|sverige|svensk|omx|stockholm/i, "Sweden", false]];
       const hit = rules.find(r => r[0].test(t));
       if (hit) return { key: hit[1], spread: hit[2] };

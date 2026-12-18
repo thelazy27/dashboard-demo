@@ -28,7 +28,8 @@
 {"id": 20026, "symbol": "BALD-B.ST", "name": "Balder", "full": "Fastighets AB Balder"},
 {"id": 20027, "symbol": "MYCR.ST", "name": "Mycronic", "full": "Mycronic"},
 {"id": 20028, "symbol": "CAST.ST", "name": "Castellum", "full": "Castellum"},
-{"id": 20029, "symbol": "SWEC-B.ST", "name": "Sweco", "full": "Sweco"}
+{"id": 20029, "symbol": "SWEC-B.ST", "name": "Sweco", "full": "Sweco"},
+{"id": 20030, "symbol": "VOLO-PREF.ST", "name": "Volati"}
 ],
 "foreign": {"NOKIA-SEK.ST": "Finland", "SAMPO-SEK.ST": "Finland", "LUG.ST": "Canada", "LUMI.ST": "Canada", "STE-R.ST": "Finland"}
 }

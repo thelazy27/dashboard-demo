@@ -1,8 +1,31 @@
     // =========================================================================
     // 7. VIEW 3: ETFS
     // =========================================================================
+    // Market (region) an ETF invests in, read from its name with the same rules as the health check
+    // on My Portfolio (phCountry in portfolio-health.js, which is loaded by the time this runs).
+    function etfMarket(e) {
+      if (typeof phCountry !== "function") return "Mixed or not known";
+      const k = phCountry({ assetType: "ETF", category: e.category, name: e.name, raw: e }).key;
+      return k === "Region not known" ? "Mixed or not known" : k;
+    }
+
+    // Fills the Market drop-down with the markets found in the ETF list, keeping the current choice.
+    function fillEtfMarketSelect() {
+      const sel = document.getElementById("etfMarketSelect");
+      if (!sel) return;
+      const order = ["Global", "USA", "Europe", "Nordic countries", "Sweden", "Germany", "Asia", "Japan", "China", "India", "Emerging markets"];
+      const found = [...new Set(ETFS_DATA.map(etfMarket))]
+        .sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99) || a.localeCompare(b));
+      if (etfState.market !== "ALL" && !found.includes(etfState.market)) etfState.market = "ALL";
+      const html = '<option value="ALL">All markets</option>' +
+        found.map(m => `<option value="${m}">${typeof tr === "function" ? tr(m) : m} (${ETFS_DATA.filter(e => etfMarket(e) === m).length})</option>`).join("");
+      if (sel.dataset.filled !== html) { sel.innerHTML = html; sel.dataset.filled = html; }
+      sel.value = etfState.market;
+    }
+
     function getFilteredEtfs() {
       return ETFS_DATA.filter(e => {
+        if (etfState.market !== "ALL" && etfMarket(e) !== etfState.market) return false;
         if (etfState.search && !e.name.toLowerCase().includes(etfState.search.toLowerCase())) return false;
         if (etfState.category !== "ALL" && e.category !== etfState.category) return false;
         if (e.fee > etfState.maxFee) return false;
@@ -263,6 +286,7 @@
             <th class="sticky left-0 z-20 bg-slate-950 px-3 py-3.5 text-center">Compare</th>
             <th data-esort="name" class="etf-sort-th sticky left-12 z-20 cursor-pointer bg-slate-950 px-3 py-3.5 hover:text-cyan-300">ETF Name ↕</th>
             <th data-esort="category" class="etf-sort-th cursor-pointer px-3 py-3.5 hover:text-cyan-300">Category ↕</th>
+            <th class="px-3 py-3.5">Market</th>
             <th data-esort="divYield" class="etf-sort-th cursor-pointer px-3 py-3.5 text-right hover:text-cyan-300">Div. Yield ↕</th>
             <th data-esort="price" class="etf-sort-th cursor-pointer px-3 py-3.5 text-right hover:text-cyan-300">Last Price ↕</th>
             <th data-esort="direction" class="etf-sort-th cursor-pointer px-3 py-3.5 text-center hover:text-cyan-300">Direction / Leverage ↕</th>
@@ -292,6 +316,7 @@
                 ${e.holding ? '<span class="ml-1.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">OWNED</span>' : ''}
               </td>
               <td class="whitespace-nowrap px-3 py-3 text-slate-400">${e.category}</td>
+              <td class="whitespace-nowrap px-3 py-3 text-slate-400">${etfMarket(e)}</td>
               <td class="whitespace-nowrap px-3 py-3 text-right font-mono font-bold ${e.divYield >= 3 ? 'text-emerald-400' : 'text-slate-300'}">${formatNum(e.divYield, 2)}%</td>
               <td class="whitespace-nowrap px-3 py-3 text-right font-mono text-slate-200">${e.price !== null ? `${formatNum(e.price, dec)} ${e.currency}` : '—'}</td>
               <td class="whitespace-nowrap px-3 py-3 text-center">
@@ -317,6 +342,7 @@
     }
 
     function updateEtfsView() {
+      fillEtfMarketSelect();
       const filtered = getFilteredEtfs();
       const sorted = getSortedEtfs(filtered);
       const badge = document.getElementById("etfFilteredCountBadge");

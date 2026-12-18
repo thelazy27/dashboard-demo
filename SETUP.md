@@ -30,9 +30,12 @@ colons. Keep the quotes and commas.
 | `homeCurrency` | `"SEK"`, `"USD"` or `"EUR"`. Portfolio totals, dividends and fees are shown in it. |
 | `currencyShort` | What chart axes show after a number, for example `"kr"`, `"$"` or `"€"`. |
 | `broker` | `"Avanza"` if you use Avanza, otherwise `""`. This shows or hides the Avanza import and loan-to-value parts. |
+| `language` | `"en"` for English or `"sv"` for Swedish. The **Svenska / English** button in the header switches it in your browser too. Most fixed texts are translated; some sentences built from your numbers are still in English. To translate more, add lines to `js/lang-sv.js`. |
 | `iskTax` | `true` to start the Savings Plan with Swedish ISK tax included, `false` if you do not save on an ISK. |
 | `setupWizard` | `true` opens the setup wizard by itself the first time (in a browser with no holdings saved), `false` never by itself. The **Setup** button always works. |
-| `accountTax` | The Swedish tax rules for the "ISK, KF or depå?" calculator on the Savings Plan tab. Change `standardRate` each December when the new ISK rate is known (2027: `1.164`). `taxFree` is the tax-free amount in SEK (`300000`). Use `false` to hide the calculator if you do not pay Swedish tax. |
+| `accountTax` | The Swedish tax rules for the "ISK, KF or depå?" calculator on the Savings Plan tab. Change `standardRate` each December when the new ISK rate is known (2027: `1.164`). `taxFree` is the tax-free amount in SEK (`300000`). Use `false` to hide the calculator, and the K4 tax report on My Portfolio, if you do not pay Swedish tax. |
+| `bufferMonths` | The Emergency fund on the Savings Plan tab: how many months of costs your cash buffer should cover to start with. The starting value is `3`; you can change it on the tab. |
+| `benchmarks` | "Your return vs an index" on the Overview: the funds or ETFs suggested first to compare your return with, by their exact names from the Funds or ETFs tab, for example `["Vanguard FTSE All-World UCITS ETF"]`. The first one with a price history is the starting choice. Funds without a Yahoo ticker have no price history and are skipped. |
 | `healthLimits` | The health check on My Portfolio: the most you want in one company (`holding`), one sector and one country, in percent, plus `cheapFee`, the yearly fee of a cheap index fund in percent. The starting values are `10`, `30`, `60` and `0.2`. |
 | `newsKeywords` | The starting list of words the News panel on the Overview flags (you can also use **Edit keywords** in the panel), for example `["utdelning", "rapport"]`. Whole words, any case; end a word with `*` to match words that start with it. |
 | `newsYahoo` | `true` also fetches Yahoo Finance headlines per stock, `false` skips them. |
@@ -57,6 +60,9 @@ Then:
    holdings in this browser. Answers given there win over `settings.js`.
 2. Go to **My Portfolio** to change holdings later: tick what you own in the Quick Holdings Picker and enter the number
    of units and the average price you paid.
+   Under **Accounts** there, choose which account (ISK, KF, depå) each holding is in.
+   From then on, log each buy, sale and dividend in the **Trade history** there (a new trade also updates the holding).
+   To fill in older trades, choose "Already in My Portfolio" so the units are not counted twice.
 3. On the **Overview**, use **Save full backup** now and then. It saves everything you entered
    to a file you can restore later or on another computer.
 
@@ -186,6 +192,9 @@ Visitors' changes are saved only in their own browser.
   at the top of `permanent_dashboard_auto_updater.py`, then run the updater. Names are what the
   dashboard shows; symbols are Yahoo Finance codes (Stockholm ends in `.ST`, Xetra in `.DE`).
   In the dashboard, **Data Sync** then **Updating Guide** can build the line for you.
+  For an ETF, put the region in its name (for example "World", "S&P 500", "Europe", "Japan",
+  "Emerging Markets") so the ETFs tab's **Market** filter and the health check can place it.
+  You can add `"category"` and `"fee"`, e.g. `{"symbol": "EUNH.DE", "category": "Fixed Income", "fee": 0.07}`.
 - **Funds:** many Swedish funds have a Yahoo code starting with `0P`; add them to `FUND_TICKERS`.
   Funds without one go in `manual_overrides.json`.
 - **Largest companies:** the 50 largest US companies, the 50 largest Swedish companies on Nasdaq

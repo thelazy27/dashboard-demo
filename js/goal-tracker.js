@@ -168,6 +168,8 @@
           "Change the monthly saving and returns in the plan below."]);
 
       gtRenderTrack(saved, money);
+      if (typeof renderMonthlyReport === "function") renderMonthlyReport(); // uses the goal and the plan's monthly saving
+      if (typeof renderBuffer === "function") renderBuffer(); // uses the plan's monthly saving
     }
 
     // Since "Start tracking": where the middle case said you would be, against what you have now,

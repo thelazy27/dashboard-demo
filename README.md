@@ -12,13 +12,17 @@ and try out savings plans before you put money in.
 
 ## What it does
 
+It also works on a phone: the header buttons fold away behind **Menu**, and wide tables scroll sideways.
+
+New to the dashboard? Press **Tour** in the header for a one-minute walk through the main parts.
+
 | Tab | What you can do there |
 | --- | --- |
-| Overview | Search everything, see your portfolio at a glance, alerts, today's movers, coming dividends, news about your holdings and keywords |
-| My Portfolio | Enter what you own and what you paid; see value, gain, dividends, fees, a dividend calendar with your passive income (how your yearly dividends have grown and where they could be if you keep saving) and a health check (too much in one company, sector or country, and fund fees per year) |
-| Stocks, Funds, ETFs | Sortable tables with yield, valuation, fees, returns and risk |
+| Overview | Search everything, see your portfolio at a glance, your real return with your own deposits taken out (per year too) compared with an index fund or ETF you pick, alerts, today's movers, coming dividends, news about your holdings and keywords |
+| My Portfolio | Enter what you own and what you paid; put each holding in an account (ISK, KF, depå or your own) and see value, gain and a rough yearly tax per account; log every buy, sale and dividend in the trade history (with the gain on each sale, per year, using the average cost method); get the sales of a year ready for the Swedish K4 tax form (for a regular account); see value, gain, dividends, fees, a dividend calendar with your passive income (how your yearly dividends have grown and where they could be if you keep saving) and a health check (too much in one company, sector or country, and fund fees per year), a currency exposure check (how much of your money really moves with the dollar, euro and other currencies), a fund overlap check (do your funds own the same companies?) and a rebalancing helper (set a target share for each holding and see what to buy with new money to get back to it) |
+| Stocks, Funds, ETFs | Sortable tables with yield, valuation, fees, returns and risk; the ETFs tab can also filter by market (Global, USA, Europe, Sweden, Japan, emerging markets and more) |
 | Compare | Put up to four securities side by side, with past growth and a simple fair-value (DCF) calculator |
-| Savings Plan | Set a goal such as "1 million by 2035" and see if you are on track, ahead or behind; plan a monthly saving towards it (optionally rising each year with inflation or your salary), with bad, middle and good returns, fees, inflation and ISK tax; plus an "ISK, KF or depå?" calculator that shows which Swedish account type leaves the most after tax for your amounts |
+| Savings Plan | Set a goal such as "1 million by 2035" and see if you are on track, ahead or behind; read a monthly report (what you put in, what the market did, your dividends and goal progress, with a "Copy as text" button); check your emergency fund (how many months of costs your cash buffer covers, and how long until it is full); plan a monthly saving towards it (optionally rising each year with inflation or your salary), with bad, middle and good returns, fees, inflation and ISK tax; plus an "ISK, KF or depå?" calculator that shows which Swedish account type leaves the most after tax for your amounts |
 | 60/40 Builder | Build a growth and dividend mix and see its yield, fees and payouts |
 | Winner Finder | Strengths and weaknesses of each security in plain words |
 | Watchlists & Simulator | Save watchlists with target prices (price alerts), run a paper portfolio and test it against market drops |
@@ -55,6 +59,7 @@ win over the file. The Python updater and digest only read the file.
 var DASHBOARD_SETTINGS = {
   "homeCurrency": "SEK",   // "SEK", "USD" or "EUR": the currency totals are shown in
   "currencyShort": "kr",   // short form on chart axes, for example "$" or "€"
+  "language": "en",       // "en" English or "sv" Swedish (the header button switches it too)
   "broker": "Avanza",      // "Avanza" or ""
   "iskTax": true,          // Savings Plan starts with Swedish ISK tax on (true) or off (false)
   "accountTax": { "year": 2027, "standardRate": 1.164, "taxFree": 300000, "gainsTax": 30, "fundStandardIncome": 0.4 },
@@ -67,6 +72,9 @@ var DASHBOARD_SETTINGS = {
   digest. Each security's own price stays in its trading currency. Choose it once when you start:
   prices and exchange rates you have entered under "average price paid" and the saved daily history are stored as plain
   numbers and are not converted if you change it later.
+- **language** picks English (`"en"`) or Swedish (`"sv"`). The **Svenska / English** button in the
+  header switches it in your browser. Tabs, headings, buttons and explanations are translated; some
+  sentences built from your numbers are still in English.
 - **broker** set to `"Avanza"` shows the Avanza copy-paste import and Avanza's loan-to-value
   (belåningsvärde) columns and cards. With `""` those parts are hidden, because the loan values
   are Avanza's own rules.
@@ -76,7 +84,10 @@ var DASHBOARD_SETTINGS = {
   Plan tab: `standardRate` is the ISK and KF tax in percent of the capital base a year (30% of the
   government borrowing rate on 30 November plus 1 point, so it changes every year), `taxFree` the
   tax-free amount in SEK, `gainsTax` the depå tax on gains and dividends, and `fundStandardIncome` the
-  yearly standard income on funds in a depå. Update them each December. Use `false` to hide the calculator.
+  yearly standard income on funds in a depå. Update them each December. Use `false` to hide the calculator and the K4 tax report.
+- **benchmarks** lists the funds or ETFs suggested first in "Your return vs an index" on the
+  Overview, by their exact names. The first one with a price history is the starting choice; the list
+  there can pick any fund or ETF with a price history. Change it to an index of your own market.
 - **setupWizard** `true` opens the setup wizard by itself the first time the dashboard is opened in
   a browser with no holdings saved. `false` never opens it by itself (the **Setup** button still works).
 - **newsKeywords** are the words the News panel on the Overview flags (the starting list: you can
@@ -131,7 +142,9 @@ update shows the next time you open it. Alerts are saved in your browser and in 
 
 The dashboard ships with a starter list of about 85 Nordic and European stocks, Swedish mutual
 funds and ETFs, plus the 50 largest companies in the US, in Sweden (Nasdaq Stockholm) and on
-other big European exchanges, which are added automatically.
+other big European exchanges, which are added automatically. The ETF list covers the world,
+the US, Europe, Sweden and the Nordics, Japan, Asia, China, India and emerging markets, plus bond
+and cash-like ETFs; most are UCITS ETFs on Xetra, which Swedish and other European brokers sell.
 
 - To add a stock or ETF, add one line to `STOCK_TICKERS` or `ETF_TICKERS` near the top of
   `permanent_dashboard_auto_updater.py` and run the updater. The dashboard's Data Sync window

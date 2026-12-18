@@ -1,6 +1,6 @@
     // =========================================================================
     // FULL BACKUP: everything saved in this browser in one file, and restoring it.
-    // Holdings, watchlists, simulations, portfolio history, own market data, savings plan, account calculator, news keywords, price alerts, setup answers, settings.
+    // Holdings, watchlists, simulations, portfolio history, rebalancing targets, own market data, savings plan, emergency fund, language, account calculator, chosen index, trade history, tax report choices, accounts, news keywords, price alerts, setup answers, settings.
     // =========================================================================
     const STORAGE_LAST_BACKUP_KEY = "dashboard_last_backup_v1";
     const BK_TYPE = "dashboard-full-backup";
@@ -12,11 +12,11 @@
     window.bkExport = () => {
       const names = {};
       getUnifiedAssets().forEach(a => { names[a.uid] = a.name; });
-      const history = histLoad() || [], used = new Set([...holdingsState.items.map(h => h.uid), ...history.flatMap(e => e.h.map(x => x[0]))]);
+      const history = histLoad() || [], used = new Set([...holdingsState.items.map(h => h.uid), ...history.flatMap(e => e.h.map(x => x[0])), pfState.uid, ...tdState.items.map(x => x.uid), ...Object.keys(axState.assign).map(Number)]);
       const body = { type: BK_TYPE, v: 1, savedAt: new Date().toLocaleString("sv-SE").slice(0, 16),
         names: Object.fromEntries(Object.entries(names).filter(([uid]) => used.has(Number(uid)))), // ids can change, names do not
         holdings: { items: holdingsState.items, usdSek: holdingsState.usdSek, eurSek: holdingsState.eurSek, fxManual: holdingsState.fxManual },
-        lab: labState, history, buyNext: { monthly: bnState.monthly }, market: bkRead(STORAGE_DATA_KEY), sheets: bkRead(STORAGE_SHEETS_KEY), autoRefresh: rf.minutes, savings: spState, goal: gtState, accountCompare: acState, newsKeywords: nwSavedWords(), priceAlerts: paState, setup: bkRead(STORAGE_SETUP_KEY) };
+        lab: labState, history, buyNext: { monthly: bnState.monthly }, rebalance: { amount: rbState.amount, targets: rbState.targets }, market: bkRead(STORAGE_DATA_KEY), sheets: bkRead(STORAGE_SHEETS_KEY), autoRefresh: rf.minutes, savings: spState, goal: gtState, buffer: bfState, language: bkRead(STORAGE_LANGUAGE_KEY), tour: bkRead(STORAGE_TOUR_KEY), accountCompare: acState, benchmark: pfState, trades: tdState, taxReport: txState, accounts: axState, newsKeywords: nwSavedWords(), priceAlerts: paState, setup: bkRead(STORAGE_SETUP_KEY) };
       const url = URL.createObjectURL(new Blob([JSON.stringify(body)], { type: "application/json" }));
       const a = document.createElement("a");
       a.href = url; a.download = "dashboard_backup_" + labToday() + ".json"; a.click();
@@ -66,11 +66,21 @@
       return { savedAt: String(d.savedAt || "an unknown date"), holdings, lab, history, store: {
         [STORAGE_HOLDINGS_KEY]: holdings, [STORAGE_LAB_KEY]: lab, [STORAGE_HISTORY_KEY]: history, [STORAGE_DATA_KEY]: market,
         [STORAGE_BUYNEXT_KEY]: d.buyNext ? bnClean(d.buyNext) : null,
+        [STORAGE_REBALANCE_KEY]: d.rebalance ? (r => ({ amount: r.amount, targets: Object.fromEntries(Object.entries(r.targets).map(([id, t]) => [uid(id), t])) }))(rbClean(d.rebalance)) : null,
         [STORAGE_SHEETS_KEY]: s ? { sUrl: url(s.sUrl), fUrl: url(s.fUrl), eUrl: url(s.eUrl), autoSync: Boolean(s.autoSync) } : null,
         [STORAGE_AUTO_REFRESH_KEY]: isFinite(Number(d.autoRefresh ?? NaN)) ? Number(d.autoRefresh) : null,
         [STORAGE_SAVINGS_KEY]: d.savings ? spClean(d.savings) : null,
         [STORAGE_GOAL_KEY]: d.goal ? gtClean(d.goal) : null,
+        [STORAGE_BUFFER_KEY]: d.buffer ? bfClean(d.buffer) : null,
+        ...(i18nClean(d.language) ? { [STORAGE_LANGUAGE_KEY]: i18nClean(d.language) } : {}),
+        ...(d.tour && d.tour.seen ? { [STORAGE_TOUR_KEY]: { seen: true } } : {}),
         [STORAGE_ACCOUNT_COMPARE_KEY]: d.accountCompare ? acClean(d.accountCompare) : null,
+        [STORAGE_BENCHMARK_KEY]: d.benchmark ? (b => b.uid ? { uid: uid(b.uid) } : null)(pfClean(d.benchmark)) : null,
+        [STORAGE_TRADES_KEY]: d.trades ? (t => ({ nextId: t.nextId, items: t.items.map(x => Object.assign(x, { uid: uid(x.uid) })),
+          start: Object.fromEntries(Object.entries(t.start).map(([id, v]) => [uid(id), v])) }))(tdClean(d.trades)) : null,
+        [STORAGE_TAX_REPORT_KEY]: d.taxReport ? (t => ({ year: t.year, depa: Object.fromEntries(Object.entries(t.depa).map(([id, v]) => [uid(id), v])),
+          section: Object.fromEntries(Object.entries(t.section).map(([id, v]) => [uid(id), v])) }))(txClean(d.taxReport)) : null,
+        [STORAGE_ACCOUNTS_KEY]: d.accounts ? (a => ({ accounts: a.accounts, assign: Object.fromEntries(Object.entries(a.assign).map(([id, v]) => [uid(id), v])) }))(axClean(d.accounts)) : null,
         [STORAGE_NEWS_KEYWORDS_KEY]: Array.isArray(d.newsKeywords) ? nwCleanWords(d.newsKeywords) : null,
         [STORAGE_PRICE_ALERTS_KEY]: d.priceAlerts ? paClean(d.priceAlerts) : null,
         // Older backups have no setup answers: keep the ones in this browser.

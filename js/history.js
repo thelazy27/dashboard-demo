@@ -68,6 +68,7 @@
           : !list.length ? "No values saved yet. The first one is saved when you have holdings and have refreshed prices today."
           : "First value saved " + list[0].d + ": " + ovSek(list[0].v) + ". The chart appears after the next day you refresh prices.");
         el("histNote").textContent = "";
+        renderPerformance(list);
         return;
       }
       const first = list[0], last = list[list.length - 1], steps = list.slice(1);
@@ -83,21 +84,25 @@
       el("histTable").innerHTML = '<table class="w-full border-collapse text-left text-xs"><thead><tr class="text-slate-400">' + labTh("Date") + labTh("Value (" + HOME_CUR + ")", 1) + labTh("Bought minus sold", 1) + '</tr></thead><tbody>' +
         [...list].reverse().map(e => '<tr class="border-t border-slate-800"><td class="whitespace-nowrap px-2 py-2 font-mono text-slate-200">' + e.d + (e.miss ? " *" : "") + '</td>' + labTd(formatInt(e.v)) + labTd(e.flow ? (e.flow > 0 ? "+" : "") + formatInt(e.flow) : "—") + '</tr>').join("") + '</tbody></table>';
       histDraw(list);
+      renderPerformance(list);
     }
 
     function histDraw(list) {
       if (typeof Chart === "undefined") return;
-      const color = LAB_COLORS[0], grey = "#94a3b8"; // same blue as the actual portfolio in the simulator
+      const color = LAB_COLORS[0], grey = "#94a3b8"; // same blue as the actual portfolio in the simulator; the index line is grey
       const points = list.map(e => ({ x: Date.parse(e.d), y: e.v }));
+      const bench = pfChartLine(list); // the same money in the chosen index (performance.js), or null
+      const sets = [{ label: "Your portfolio", data: points, borderColor: color, backgroundColor: color + "1a", fill: true, borderWidth: 2, tension: 0,
+        pointRadius: list.length > 40 ? 0 : 4, pointHoverRadius: 5, pointBackgroundColor: color, pointBorderColor: "#0d1424", pointBorderWidth: 2 }];
+      if (bench) sets.push({ label: "Same money in " + bench.name, data: bench.points, borderColor: grey, borderDash: [6, 4], borderWidth: 1.5, fill: false, tension: 0, pointRadius: 0, pointHoverRadius: 4 });
       new Chart(document.getElementById("histChart").getContext("2d"), {
         type: "line",
-        data: { datasets: [{ data: points, borderColor: color, backgroundColor: color + "1a", fill: true, borderWidth: 2, tension: 0,
-          pointRadius: list.length > 40 ? 0 : 4, pointHoverRadius: 5, pointBackgroundColor: color, pointBorderColor: "#0d1424", pointBorderWidth: 2 }] },
+        data: { datasets: sets },
         options: {
           responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
-          plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: {
+          plugins: { legend: { display: Boolean(bench), labels: { color: grey, boxHeight: 2 } }, tooltip: { displayColors: Boolean(bench), callbacks: {
             title: items => list[items[0].dataIndex].d,
-            label: c => { const e = list[c.dataIndex]; return [ovSek(e.v)].concat(e.flow && c.dataIndex ? ["Bought minus sold: " + ovSek(e.flow, true)] : [], e.miss ? ["Some holdings had no price"] : []); } } } },
+            label: c => { const e = list[c.dataIndex]; if (c.datasetIndex) return "Same money in the index: " + ovSek(c.parsed.y); return [ovSek(e.v)].concat(e.flow && c.dataIndex ? ["Bought minus sold: " + ovSek(e.flow, true)] : [], e.miss ? ["Some holdings had no price"] : []); } } } },
           scales: {
             // A true time scale, so days that were not saved show as longer steps. Labels sit on saved days.
             x: { type: "linear", min: points[0].x, max: points[points.length - 1].x, grid: { display: false },

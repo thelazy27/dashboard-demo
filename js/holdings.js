@@ -249,6 +249,7 @@
       const cur = h.costCur || HOME_CUR;
       if (!qty || !price) { showToast("Enter how many units you bought and the price per unit in " + cur + "."); return; }
       if (day && !holdingDate(day)) { showToast("Enter a date that is not in the future."); return; }
+      tdLogBuy(h.uid, qty, price, cur, cur !== HOME_CUR && h.costFx ? labPos(read("cpBuyFx")) || null : null, day); // also in the trade history (trades.js)
       const old = h.qty;
       if (cur !== HOME_CUR && h.costFx) { // average rate, weighted by the amount bought at each rate
         const rate = labPos(read("cpBuyFx")) || getFxRateToHome(cur);
@@ -566,8 +567,14 @@
         }));
         renderPortfolioAdvisor(cpItems, allAssets, { totalWeight: 100, portfolioFee: weightedFeePct, portfolioYield: portfolioYieldPct }, { pre: "cpAdvisor", holdings: true });
         renderBuyNext(cpItems, allAssets);
+        try { renderRebalance(cpItems); } catch (err) { console.error("Rebalancing helper error", err); }
       } catch (err) { console.error("Holdings advisor error", err); }
       try { renderPortfolioHealth(enriched); } catch (err) { console.error("Health check error", err); }
+      try { renderCurrencyExposure(enriched); } catch (err) { console.error("Currency exposure error", err); }
+      try { renderFundOverlap(enriched); } catch (err) { console.error("Fund overlap error", err); }
+      try { renderAccounts(enriched); } catch (err) { console.error("Accounts error", err); }
+      try { renderTrades(); } catch (err) { console.error("Trade history error", err); }
+      try { renderTaxReport(); } catch (err) { console.error("Tax report error", err); }
       setTxt("cpActiveTableCount", String(enriched.length));
 
       const tbody = document.getElementById("cpHoldingsTableBody");

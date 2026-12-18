@@ -153,6 +153,43 @@ ETF_TICKERS: Dict[str, TickerEntry] = {
     "XACT Svenska Småbolag (UCITS ETF)": "XACT-SMABOLAG.ST",
     "XACT Sverige (UCITS ETF)": "XACT-SVERIGE.ST",
     "Xtrackers Europe Defence Technologies UCITS ETF": "XDEF.ST",
+
+    # --- Broad index ETFs from more markets (UCITS, traded on Xetra in EUR; most Swedish brokers offer them) ---
+    # The region in the name drives the Market filter on the ETFs tab and the country check on My Portfolio.
+    # "fee" is the yearly fee (TER) from the fund company and wins over Yahoo's figure, which is often missing for Xetra.
+    # Global
+    "iShares Core MSCI World UCITS ETF": {"symbol": "EUNL.DE", "fee": 0.20},
+    "iShares MSCI ACWI UCITS ETF": {"symbol": "IUSQ.DE", "fee": 0.20},
+    "SPDR MSCI ACWI IMI UCITS ETF": {"symbol": "SPYI.DE", "fee": 0.17},
+    "iShares MSCI World Small Cap UCITS ETF": {"symbol": "IUSN.DE", "fee": 0.35},
+    "iShares Edge MSCI World Quality Factor UCITS ETF": {"symbol": "IS3Q.DE", "category": "Strategy", "fee": 0.25},
+    "iShares Edge MSCI World Value Factor UCITS ETF": {"symbol": "IS3S.DE", "category": "Strategy", "fee": 0.25},
+    "iShares STOXX Global Select Dividend 100 UCITS ETF": {"symbol": "ISPA.DE", "category": "Dividend", "fee": 0.46},
+    "Xtrackers MSCI World Health Care UCITS ETF": {"symbol": "XDWH.DE", "category": "Health Care", "fee": 0.25},
+    "Xtrackers MSCI World Information Technology UCITS ETF": {"symbol": "XDWT.DE", "category": "Technology", "fee": 0.25},
+    "iShares Global Clean Energy UCITS ETF": {"symbol": "IQQH.DE", "category": "Sustainability", "fee": 0.65},
+    # USA
+    "iShares Core S&P 500 UCITS ETF": {"symbol": "SXR8.DE", "fee": 0.07},
+    "Vanguard S&P 500 UCITS ETF": {"symbol": "VUSA.DE", "fee": 0.07},
+    "iShares Nasdaq 100 UCITS ETF": {"symbol": "SXRV.DE", "fee": 0.30},
+    "SPDR Russell 2000 US Small Cap UCITS ETF": {"symbol": "ZPRR.DE", "fee": 0.30},
+    "SPDR S&P US Dividend Aristocrats UCITS ETF": {"symbol": "SPYD.DE", "category": "Dividend", "fee": 0.35},
+    "iShares S&P 500 Information Technology Sector UCITS ETF": {"symbol": "QDVE.DE", "category": "Technology", "fee": 0.15},
+    # Europe
+    "iShares STOXX Europe 600 UCITS ETF": {"symbol": "EXSA.DE", "fee": 0.20},
+    "iShares EURO STOXX 50 UCITS ETF": {"symbol": "EXW1.DE", "fee": 0.10},
+    "iShares Core DAX UCITS ETF": {"symbol": "EXS1.DE", "fee": 0.16},
+    # Asia and emerging markets
+    "iShares MSCI Japan UCITS ETF": {"symbol": "SXR5.DE", "fee": 0.12},
+    "iShares Core MSCI Pacific ex Japan UCITS ETF": {"symbol": "SXR1.DE", "fee": 0.20},
+    "iShares Core MSCI Emerging Markets IMI UCITS ETF": {"symbol": "IS3N.DE", "fee": 0.18},
+    "iShares MSCI India UCITS ETF": {"symbol": "QDV5.DE", "fee": 0.65},
+    "Xtrackers MSCI China UCITS ETF": {"symbol": "XCS6.DE", "fee": 0.65},
+    # Bonds and cash-like (lower risk, for the safer part of a portfolio)
+    "iShares Core Euro Government Bond UCITS ETF": {"symbol": "EUNH.DE", "category": "Fixed Income", "fee": 0.07},
+    "iShares Core Euro Corporate Bond UCITS ETF": {"symbol": "EUN5.DE", "category": "Fixed Income", "fee": 0.09},
+    "Xtrackers Global Government Bond UCITS ETF (EUR hedged)": {"symbol": "DBZB.DE", "category": "Fixed Income", "fee": 0.20},
+    "Xtrackers EUR Overnight Rate Swap UCITS ETF": {"symbol": "XEON.DE", "category": "Fixed Income", "fee": 0.10},
 }
 
 # Yahoo lists most Swedish mutual funds under codes starting with "0P" (search finance.yahoo.com
@@ -933,6 +970,39 @@ def fetch_yahoo_patch(symbol: str, is_stock: bool, is_new: bool = False, name: s
     return patch
 
 
+TOP_HOLDINGS_EVERY_DAYS = 7  # a fund's biggest holdings change slowly, so they are fetched once a week
+
+
+def refresh_top_holdings(obj: Dict[str, Any], symbol: str) -> None:
+    """Adds the fund's or ETF's ten biggest holdings, for the fund overlap check on My Portfolio:
+    "top" is a list of [symbol, name, percent of the fund] and "topAt" the day it was fetched.
+    Keeps the old list when Yahoo has none or the last one is less than a week old."""
+    if not symbol:
+        return
+    today = dt.date.today()
+    try:
+        if (today - dt.date.fromisoformat(str(obj.get("topAt", "")))).days < TOP_HOLDINGS_EVERY_DAYS:
+            return
+    except ValueError:
+        pass
+    try:
+        df = yf.Ticker(symbol).funds_data.top_holdings
+    except Exception:
+        return
+    if df is None or getattr(df, "empty", True):
+        return
+    df = df.reset_index()
+    top = []
+    for _, row in df.iterrows():
+        pct = safe_round(float(row.get("Holding Percent") or 0) * 100, 2)
+        name = str(row.get("Name") or "").strip()
+        if pct and pct > 0 and name:
+            top.append([str(row.get("Symbol") or "").strip(), name, pct])
+    if top:
+        obj["top"] = top[:10]
+        obj["topAt"] = today.isoformat()
+
+
 # =============================================================================
 # 4. OPTIONAL MANUAL OVERRIDES (FOR SWEDISH FUNDS & AVANZA LTV RULES)
 # =============================================================================
@@ -1367,6 +1437,7 @@ def main() -> None:
                 etf_obj.update(patch)
                 refreshed.add(name)
             etf_obj.update(meta)
+            refresh_top_holdings(etf_obj, symbol)
             if name in overrides:
                 etf_obj.update({k: v for k, v in overrides[name].items() if k != "assetType"})
 
@@ -1400,6 +1471,7 @@ def main() -> None:
                 refreshed.add(name)
             fund_obj.update(patch)
             fund_obj.update(meta)
+            refresh_top_holdings(fund_obj, symbol)
             if is_new:
                 funds.append(fund_obj)
                 funds_by_name[name.lower()] = fund_obj

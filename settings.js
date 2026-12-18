@@ -13,6 +13,10 @@ var DASHBOARD_SETTINGS = {
   // It opens by itself the first time the dashboard is opened in a browser with no holdings. false = never by itself.
   "setupWizard": true,
 
+  // The dashboard's language: "en" (English) or "sv" (Swedish). The Svenska/English button in the header
+  // switches it in your browser instead. Not every sentence is translated yet; the rest stays in English.
+  "language": "en",
+
   // Your broker. "Avanza" shows the Avanza copy-paste import and Avanza's loan-to-value
   // (belåningsvärde) columns and cards. Use "" if you are not with Avanza; those parts are then hidden.
   "broker": "Avanza",
@@ -26,8 +30,18 @@ var DASHBOARD_SETTINGS = {
   // It changes every year: 30% of (the government borrowing rate on 30 November the year before + 1 point).
   // taxFree = tax-free capital base in SEK per person, for all ISK and KF together (300 000 from 2026).
   // gainsTax = depå tax on gains and dividends in %. fundStandardIncome = depå standard income on funds and ETFs, % of the value on 1 January.
-  // Use false instead of the { ... } to hide the calculator if you do not pay Swedish tax.
+  // Use false instead of the { ... } to hide the calculator, and the K4 tax report on My Portfolio, if you do not pay Swedish tax.
   "accountTax": { "year": 2027, "standardRate": 1.164, "taxFree": 300000, "gainsTax": 30, "fundStandardIncome": 0.4 },
+
+  // Savings Plan tab, Emergency fund: how many months of costs your cash buffer should cover to start with.
+  // 3 is a common rule of thumb; 6 or more if your income is uneven. You can change it on the tab.
+  "bufferMonths": 3,
+
+  // Overview, "Your return vs an index": funds or ETFs suggested first to compare your return with.
+  // Use the exact names from the Funds or ETFs tab. The first one found is the starting choice;
+  // Funds without a Yahoo ticker have no price history and are skipped. The list on the Overview
+  // can pick any fund or ETF with a price history instead.
+  "benchmarks": ["Länsförsäkringar Global Index", "Vanguard FTSE All-World UCITS ETF", "XACT OMXS30 ESG (UCITS ETF)"],
 
   // Portfolio health check on My Portfolio: the most you want in one place, in percent of your portfolio.
   // holding = one company (or one sector fund), sector = one industry, country = one country.

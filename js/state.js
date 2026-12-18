@@ -74,7 +74,9 @@
       "Sustainability": "#22c55e",
       "Actively Managed": "#a855f7",
       "Technology": "#ec4899",
-      "Defense Industry": "#6366f1"
+      "Defense Industry": "#6366f1",
+      "Health Care": "#f43f5e",
+      "Fixed Income": "#94a3b8"
     };
 
     // =========================================================================
@@ -112,6 +114,7 @@
       search: "",
       quick: "ALL",
       category: "ALL",
+      market: "ALL",
       maxFee: 0.70,
       tableMode: "overview",
       sortKey: "divYield",

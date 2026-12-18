@@ -218,3 +218,50 @@ textarea:focus-visible {
   font-size: 13px;
   text-align: center;
 }
+
+/* Phones and small screens */
+/* A grid or flex item may shrink below its content, so a wide table scrolls inside its card instead of widening the page */
+.grid > *,
+.flex > .table-scroll {
+  min-width: 0;
+}
+@media (max-width: 639px) {
+  /* The header buttons fold away behind the Menu button, so the sticky header stays small */
+  #headerTools:not(.open) {
+    display: none;
+  }
+  #headerTools {
+    width: 100%;
+    padding-bottom: 4px;
+  }
+  /* The tab bar scrolls sideways: fade the right edge so it is clear there are more tabs */
+  .main-tabs {
+    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+    padding-right: 32px;
+  }
+  .main-tab-btn {
+    padding: 10px 10px 12px;
+  }
+  /* Tables that scroll inside their card: easier to swipe, and long tables do not take the whole screen */
+  .table-scroll {
+    max-height: 60vh;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* Bigger targets for fingers */
+  .help-q-badge {
+    width: 22px;
+    height: 22px;
+  }
+  input[type="number"],
+  input[type="date"],
+  select {
+    min-height: 36px;
+  }
+  /* 16px stops iPhones from zooming in when a field is tapped */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select:not([multiple]),
+  textarea:not([readonly]) {
+    font-size: 16px;
+  }
+}

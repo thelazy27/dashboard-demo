@@ -268,6 +268,11 @@
         });
       });
 
+      document.getElementById("etfMarketSelect")?.addEventListener("change", e => {
+        etfState.market = e.target.value || "ALL";
+        updateEtfsView();
+      });
+
       document.getElementById("etfMaxFeeSlider")?.addEventListener("input", e => {
         etfState.maxFee = parseFloat(e.target.value) || 0.70;
         const lbl = document.getElementById("etfMaxFeeLabel");
@@ -279,6 +284,7 @@
         etfState.search = "";
         etfState.quick = "ALL";
         etfState.category = "ALL";
+        etfState.market = "ALL";
         etfState.maxFee = 0.70;
         document.getElementById("etfSearchInput").value = "";
         document.getElementById("etfMaxFeeSlider").value = "0.70";
