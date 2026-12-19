@@ -69,6 +69,9 @@ Then:
 
 1. Follow the setup wizard that opens (or press **Setup** at the top). It saves your answers and
    holdings in this browser. Answers given there win over `settings.js`.
+   Want to see what it does first? Press **Try with demo data** on the wizard's first page. Every tab
+   fills with a made-up portfolio, saved apart from your own data. When you are done, press
+   **Leave the demo, use my own data** in the yellow bar at the top, and the wizard opens again.
 2. Go to **My Portfolio** to change holdings later: tick what you own in the Quick Holdings Picker (open it below the charts) and enter the number
    of units and the average price you paid.
    Under **Accounts** there, choose which account (ISK, KF, depå) each holding is in.

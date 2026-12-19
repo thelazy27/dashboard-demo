@@ -58,12 +58,17 @@ To record a setup video for others, use the [video script](docs/VIDEO_SCRIPT.md)
 
 ## Demo mode
 
-Open `dashboard.html?demo` to try the dashboard with a made-up portfolio, watchlist and history.
-A yellow bar at the top says it is a demo, and **Reset demo** starts it over. On a GitHub Pages
-site (`*.github.io`) demo mode turns on by itself, so visitors can try it before setting it up.
+Want to look around before entering your own holdings? Press **Try with demo data**: it is on the
+first page of the setup wizard, on the "New here?" card on the Overview, and under **Backup** at the
+top. The same page then opens with a made-up portfolio, watchlist, history and dividends
+(`dashboard.html?demo` does the same). A yellow bar at the top says it is a demo. In it,
+**Reset demo** starts the demo over, and **Leave the demo, use my own data** takes you back.
+On a GitHub Pages site (`*.github.io`) demo mode turns on by itself, so visitors can try it before
+setting it up.
 
-Demo mode saves under its own keys in the browser, so it never reads or changes your real
-holdings. `dashboard.html?demo=0` turns it off. To publish your own demo on GitHub Pages, see
+Demo mode saves under its own keys in the browser (`demo_` instead of `dashboard_`), so it never
+reads, changes or removes your real holdings, and you can switch back and forth as often as you
+like. `dashboard.html?demo=0` turns it off. To publish your own demo on GitHub Pages, see
 step 9 in [SETUP.md](SETUP.md).
 
 ## Install it as an app on your phone
@@ -247,7 +252,9 @@ and cash-like ETFs; most are UCITS ETFs on Xetra, which Swedish and other Europe
   `.gitignore` skips all `.csv` files and files named `transaktioner*` as a safety net.
   Nordnet rows that Nordnet cancelled later (makulerade) are left out.
 - On a shared computer, anyone using the same browser can open the dashboard and see your data.
-  **Backup** > **Clear all data in this browser** removes everything the dashboard saved there.
+  **Backup** > **Clear all data in this browser** removes everything the dashboard saved there. It
+  first shows what will be removed and offers **Save a backup first**; nothing goes until you press
+  the button that clears. In the demo it clears only the demo.
 - Backup files and the Excel (CSV) files contain your holdings and trades too. Keep them somewhere
   private, not in the repository.
 - A new copy starts with an empty portfolio. The setup wizard's answers are saved in the browser too
@@ -269,7 +276,7 @@ and cash-like ETFs; most are UCITS ETFs on Xetra, which Swedish and other Europe
 | `us_stocks.json`, `se_stocks.json`, `eu_stocks.json` | The automatically added US, Swedish and European companies and their ids |
 | `portfolio.example.json` | Example of the file the digest reads |
 | `js/data-fallback.js` | The saved prices the dashboard uses until you run the updater |
-| `js/demo.js` | Demo mode: the made-up sample portfolio |
+| `js/demo.js` | Demo mode: the made-up sample portfolio, and the Try with demo data, Reset demo and Leave the demo buttons |
 | `manifest.webmanifest`, `sw.js`, `js/pwa.js`, `icons/` | Make it installable as an app on a phone, and open offline (see above) |
 | `make_demo_site.py` | Copies the dashboard into a public repository for a GitHub Pages demo (and template) |
 | `checks/check_dashboard.py`, `.github/workflows/checks.yml` | Automatic checks GitHub runs on every pull request: broken pages, missing files, Python syntax (see SETUP.md) |

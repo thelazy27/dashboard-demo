@@ -208,7 +208,10 @@
           '<ul class="mt-4 space-y-2 text-sm text-slate-300">' +
           '<li>🔒 <strong class="text-white">Private:</strong> your answers and holdings are saved only in this browser on this computer. Nothing is uploaded or written to the project files.</li>' +
           '<li>💾 <strong class="text-white">Keep a copy:</strong> because it lives in the browser, make a backup file now and then ("Save full backup" under Backup at the top).</li>' +
-          '<li>ℹ️ <strong class="text-white">A tool, not advice:</strong> the dashboard shows numbers and ideas. Decisions about your money are yours.</li></ul>';
+          '<li>ℹ️ <strong class="text-white">A tool, not advice:</strong> the dashboard shows numbers and ideas. Decisions about your money are yours.</li></ul>' +
+          (DEMO_MODE ? '' : '<div class="mt-5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4"><p class="text-sm font-semibold text-white">Just want to look around first?</p>' +
+            '<p class="mt-1 text-sm text-slate-300">Try every tab with a made-up portfolio before you enter your own. The demo is saved apart from your own data, so nothing of yours is changed. Leave it any time with the button in the yellow bar at the top.</p>' +
+            '<button type="button" onclick="demoStart()" class="mt-3 rounded-lg border border-amber-500/60 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/10">Try with demo data</button></div>');
         case 1: return '<h3 class="text-lg font-bold text-white">Where do you live and pay tax?</h3>' +
           '<p class="mt-1 text-sm text-slate-400">This decides which tax rules the Savings Plan uses. Rules for Sweden (ISK, KF, depå), Norway (aksjesparekonto), Denmark (aktiesparekonto) and Finland (osakesäästötili) are built in; for other countries the tax parts are switched off.</p>' +
           '<div class="mt-4 grid gap-2 sm:grid-cols-2">' + Object.entries(SU_COUNTRIES).map(([k, c]) => suChoice("country", k, c.label, a.country === k)).join("") + '</div>' +

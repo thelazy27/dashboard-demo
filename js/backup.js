@@ -101,10 +101,41 @@
       if (!bkPending) showToast("That file is not a full dashboard backup. Nothing was changed.");
       renderBackup();
     };
-    // Removes everything the dashboard saved in this browser (for a shared computer). In demo mode only the demo's own data.
+    // Removes everything the dashboard saved in this browser (for a shared computer, or to start fresh).
+    // First a warning box that says what will go and offers a backup; nothing is removed until "Clear everything" is pressed.
+    // In demo mode only the demo's own data goes (and the demo starts over); your own data is never touched there.
+    const bkDemo = () => typeof DEMO_MODE !== "undefined" && DEMO_MODE;
+    let bkBackedUp = false; // a backup was saved since the warning box opened
+    window.bkClearAsk = () => { bkBackedUp = false; renderClearConfirm(true); };
+    window.bkClearBackup = () => { bkExport(); bkBackedUp = true; renderClearConfirm(true); };
+    window.bkClearCancel = () => renderClearConfirm(false);
+    function renderClearConfirm(open) {
+      const box = document.getElementById("bkClearConfirm");
+      if (!box) return;
+      box.classList.toggle("hidden", !open);
+      if (!open) { box.innerHTML = ""; return; }
+      const L = (en, sv) => (typeof I18N_LANG !== "undefined" && I18N_LANG === "sv" ? sv : en);
+      const count = (n, one, many) => n + " " + (n === 1 ? one : many);
+      const what = '<span class="font-mono text-white">' + [count(holdingsState.items.length, L("holding", "innehav"), L("holdings", "innehav")),
+        count(tdState.items.length, L("trade", "affär"), L("trades", "affärer")), count(labState.watchlists.length, L("watchlist", "bevakningslista"), L("watchlists", "bevakningslistor")),
+        count((histLoad() || []).length, L("day of history", "dag med historik"), L("days of history", "dagar med historik"))].join(", ") + '</span>';
+      const btn = "rounded-lg px-3 py-1.5 text-xs font-semibold ";
+      box.innerHTML = bkDemo()
+        ? '<p class="text-sm font-semibold text-white">Clear the demo data?</p>' +
+          '<p class="mt-1 text-xs text-slate-300">' + what + '</p><p class="mt-1 text-xs text-slate-300">This removes only what is saved in the demo and starts the demo over. Your own data is not touched.</p>' +
+          '<div class="mt-3 flex flex-wrap gap-2"><button type="button" onclick="bkClearAll()" class="' + btn + 'bg-amber-400 text-slate-950 hover:bg-amber-300">Clear the demo</button>' +
+          '<button type="button" onclick="bkClearCancel()" class="' + btn + 'border border-slate-700 text-slate-300 hover:bg-slate-800">Cancel</button></div>'
+        : '<p class="text-sm font-semibold text-white">Remove everything saved in this browser?</p>' +
+          '<p class="mt-1 text-xs text-slate-300">' + what + '</p><p class="mt-1 text-xs text-slate-300"><span>This removes all of it, plus your plans, goals, accounts and settings. It cannot be undone.</span> ' +
+          (bkBackedUp ? '<strong class="text-emerald-300">A backup file was sent to your Downloads folder.</strong> <span>Check that it is there before you go on.</span>'
+            : '<span>Save a full backup first if you might want any of it back: you can restore it later with "Restore full backup".</span>') + '</p>' +
+          '<div class="mt-3 flex flex-wrap gap-2">' +
+          (bkBackedUp ? '' : '<button type="button" onclick="bkClearBackup()" class="' + btn + 'bg-cyan-500 text-slate-950 hover:bg-cyan-400">Save a backup first</button>') +
+          '<button type="button" onclick="bkClearAll()" class="' + btn + 'border border-rose-500/60 text-rose-200 hover:bg-rose-500/20">' + (bkBackedUp ? "Clear everything" : "Clear without a backup") + '</button>' +
+          '<button type="button" onclick="bkClearCancel()" class="' + btn + 'border border-slate-700 text-slate-300 hover:bg-slate-800">Cancel</button></div>';
+    }
     window.bkClearAll = () => {
-      if (!confirm("Remove everything the dashboard has saved in this browser: holdings, trades, watchlists, history, plans and settings? This cannot be undone. Save a full backup first if you want to keep it.")) return;
-      const prefix = typeof DEMO_MODE !== "undefined" && DEMO_MODE ? "demo_" : "dashboard_";
+      const prefix = bkDemo() ? "demo_" : "dashboard_";
       try { Object.keys(localStorage).filter(k => k.indexOf(prefix) === 0).forEach(k => localStorage.removeItem(k)); }
       catch (e) { console.warn("Could not clear the saved data:", e); showToast("The saved data could not be removed."); return; }
       window.location.reload();

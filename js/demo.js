@@ -26,7 +26,9 @@
       sp.getItem = function (k) { return get.call(this, demoKey(k)); };
       sp.setItem = function (k, v) { return set.call(this, demoKey(k), v); };
       sp.removeItem = function (k) { return del.call(this, demoKey(k)); };
+      // Throws away what was changed in the demo and starts it over with the sample data. Only demo_* keys.
       window.demoReset = () => {
+        if (!confirm("Start the demo over with the original made-up data? What you changed in the demo is removed. Your own data is not touched.")) return;
         Object.keys(localStorage).filter(k => k.indexOf("demo_") === 0).forEach(k => del.call(localStorage, k));
         location.reload();
       };
@@ -106,6 +108,26 @@
       localStorage.setItem("dashboard_demo_seeded", String(DEMO_VERSION));
     }
 
+    // The same page with demo mode on or off. On a GitHub Pages site the demo is on by default, so leaving it needs ?demo=0.
+    function demoUrl(on) {
+      const u = new URL(location.href);
+      u.searchParams.delete("demo");
+      if (on) u.searchParams.set("demo", "1");
+      else if (/\.github\.io$/i.test(location.hostname)) u.searchParams.set("demo", "0");
+      return u.toString();
+    }
+    // "Try with demo data": opens the same page in demo mode. Nothing of your own is changed, so no warning is needed.
+    window.demoStart = () => { location.href = demoUrl(true); };
+    // "Leave the demo": back to your own data, which the demo never read or changed. The demo data stays for next time.
+    window.demoLeave = () => { location.href = demoUrl(false); };
+
+    // Parts of the page marked data-demo-only show only in demo mode, data-demo-hide only outside it.
+    function demoMarkPage() {
+      document.querySelectorAll("[data-demo-only]").forEach(el => el.classList.toggle("hidden", !DEMO_MODE));
+      document.querySelectorAll("[data-demo-hide]").forEach(el => el.classList.toggle("hidden", DEMO_MODE));
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demoMarkPage); else demoMarkPage();
+
     // On a GitHub Pages site (name.github.io/repo/) the code lives at github.com/name/repo.
     function demoRepoUrl() {
       const user = (location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i) || [])[1], repo = location.pathname.split("/").filter(Boolean)[0];
@@ -118,9 +140,10 @@
       const bar = document.createElement("div");
       bar.id = "demoBanner";
       bar.className = "bg-amber-500/15 border-b border-amber-500/40 text-amber-100 text-sm px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-1";
-      bar.innerHTML = '<span><strong class="text-amber-300">Demo.</strong> The holdings, watchlist and history are made up. ' +
-        "Prices are from the last saved update, not live. What you change is saved only in this browser. This is a tool, not financial advice.</span>" +
-        '<button type="button" onclick="demoReset()" class="underline hover:text-white">Reset demo</button>' +
+      bar.innerHTML = '<span><strong class="text-amber-300">Demo.</strong> <span>The holdings, watchlist and history are made up. ' +
+        "Prices are from the last saved update, not live. What you change is saved only in this browser, apart from your own data. This is a tool, not financial advice.</span></span>" +
+        '<button type="button" onclick="demoReset()" class="underline hover:text-white" title="Start the demo over with the original made-up data">Reset demo</button>' +
+        '<button type="button" onclick="demoLeave()" class="font-semibold underline hover:text-white" title="Back to your own holdings, which the demo did not touch">Leave the demo, use my own data</button>' +
         (demoRepoUrl() ? '<a href="' + demoRepoUrl() + '#readme" class="underline hover:text-white" target="_blank" rel="noopener">Get your own copy</a>' : "");
       document.body.prepend(bar);
     }
