@@ -8,7 +8,7 @@ yourself:
     py -m playwright install chromium
     py checks/check_dashboard.py
 
-It does four checks and prints one line per problem:
+It does five checks and prints one line per problem:
   1. Python syntax: every .py file in the repository must compile.
   2. Missing files: every local file the HTML pages load (<script src>, <link href>, <img src>)
      and every local link or picture in the .md guides must exist.
@@ -16,6 +16,10 @@ It does four checks and prints one line per problem:
   4. Browser: opens dashboard.html straight from disk (file://, the way you open it), normally,
      in demo mode and at phone width, visits every tab and sub-tab, and fails on JavaScript
      errors and on files that fail to load.
+
+  5. Installable app: serves the folder on http://127.0.0.1 (a phone needs a web address to
+     install it), checks manifest.webmanifest and its icons, waits for the service worker
+     (sw.js) and opens the page again with the network switched off.
 
 It only reads the dashboard. Nothing is changed except the git-ignored js/export-source.js.
 The browser starts with empty saved data, so your own holdings are never involved.
@@ -245,12 +249,81 @@ def check_browser():
     print("   done")
 
 
+# 5. Installable app (PWA) ---------------------------------------------------------------------
+def check_pwa():
+    print("5. Installable app (manifest, icons, offline copy)")
+    import json
+    import threading
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+    try:
+        manifest = json.loads((ROOT / "manifest.webmanifest").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        problem("pwa", f"manifest.webmanifest cannot be read: {e}")
+        return
+    for key in ("name", "short_name", "start_url", "display", "icons"):
+        if not manifest.get(key):
+            problem("pwa", f"manifest.webmanifest has no '{key}'")
+    sizes = {i.get("sizes") for i in manifest.get("icons", [])}
+    if not {"192x192", "512x512"} <= sizes:
+        problem("pwa", "manifest.webmanifest needs a 192x192 and a 512x512 icon")
+    for icon in manifest.get("icons", []):
+        if not (ROOT / icon.get("src", "")).is_file():
+            problem("pwa", f"manifest.webmanifest: icon '{icon.get('src')}' does not exist")
+
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return  # already reported by the browser check
+
+    class Quiet(SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(ROOT)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_address[1]}/dashboard.html?demo"
+    try:
+        with sync_playwright() as pw:
+            launch = {}
+            if os.environ.get("CHROMIUM_PATH"):
+                launch["executable_path"] = os.environ["CHROMIUM_PATH"]
+            browser = pw.chromium.launch(**launch)
+            context = browser.new_context()
+            page = context.new_page()
+            errors = []
+            page.on("pageerror", lambda err: errors.append(str(err)))
+            page.goto(url, wait_until="load")
+            if not page.evaluate("!!document.querySelector('link[rel=manifest]')"):
+                problem("pwa", "js/pwa.js did not add the manifest link on http://")
+            try:
+                page.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.controller",
+                                       timeout=20000)
+            except Exception:
+                problem("pwa", "the service worker (sw.js) did not start")
+                browser.close()
+                return
+            context.set_offline(True)
+            page.reload(wait_until="load")
+            page.wait_for_timeout(1500)
+            if not page.evaluate("typeof switchTab === 'function'"):
+                problem("pwa", "offline, the page did not open from the saved copy")
+            for err in errors:
+                problem("pwa", f"JavaScript error on http://: {err}")
+            browser.close()
+    finally:
+        server.shutdown()
+    print("   done")
+
+
 def main():
     print(f"Checking {ROOT}\n")
     check_python()
     check_files()
     check_export()
     check_browser()
+    check_pwa()
     print()
     summary = os.environ.get("GITHUB_STEP_SUMMARY")  # the result page GitHub shows for the run
     if summary:
@@ -260,8 +333,8 @@ def main():
                 f.write("".join(f"- {p.splitlines()[0]}\n" for p in problems))
                 f.write("\nOpen the **Check the dashboard** step in the log for the full text.\n")
             else:
-                f.write("## All checks passed\n\nPython syntax, missing files, the export copy and "
-                        "every tab in the browser are fine.\n")
+                f.write("## All checks passed\n\nPython syntax, missing files, the export copy, "
+                        "every tab in the browser and the installable app are fine.\n")
     if problems:
         print(f"{len(problems)} problem(s) found:")
         for p in problems:

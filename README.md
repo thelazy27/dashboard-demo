@@ -66,6 +66,43 @@ Demo mode saves under its own keys in the browser, so it never reads or changes 
 holdings. `dashboard.html?demo=0` turns it off. To publish your own demo on GitHub Pages, see
 step 9 in [SETUP.md](SETUP.md).
 
+## Install it as an app on your phone
+
+The dashboard is a PWA ("progressive web app"): a normal web page that a phone can add to its
+home screen. It then gets its own icon, opens full screen without the browser's address bar and
+opens even without internet, with the prices from the last time it was online.
+
+A phone can only install a page from a real web address (https), not from a file, so this works
+on your GitHub Pages demo (step 9 in [SETUP.md](SETUP.md)), not on `dashboard.html` opened from
+disk. Opened from disk, the dashboard works exactly as before.
+
+**Android (Chrome):** open the demo address, press the **⋮** menu (top right), then **Add to
+Home screen** (or **Install app**), then **Install**. The icon appears among your apps.
+
+**iPhone or iPad (Safari):** open the demo address in Safari, press the **Share** button (the
+square with an arrow, at the bottom), scroll down and press **Add to Home Screen**, then **Add**
+(top right). On iPhone it has to be Safari; in iOS 16.4 and later other browsers' share menus
+work too.
+
+**Computer (Chrome or Edge):** press the install icon at the right end of the address bar.
+
+The files that make it work:
+
+| File | What it does |
+| --- | --- |
+| `manifest.webmanifest` | The app's name, icon and colours, which the phone reads when you add it to the home screen |
+| `sw.js` | The service worker: a small script the browser runs next to the page. It saves a copy of every file the dashboard loads and uses that copy when you are offline. Online, it always fetches the newest files first |
+| `js/pwa.js` | Adds the manifest and starts the service worker, only on an https or localhost address |
+| `icons/` | The app icon in the sizes phones ask for. Replace the PNG files to use your own icon |
+
+The service worker never saves `refresh_helper_config.js`, `portfolio.json` or
+`anthropic_key.txt`. Holdings stay in the browser's localStorage, as always: the installed app has
+its own, so the demo app on your phone starts with the made-up portfolio.
+
+To try installing on your computer without GitHub Pages, run `py preview_server.py` in the
+dashboard folder and open `http://localhost:8767` in Chrome or Edge. That server only answers
+your own computer and never serves your private files.
+
 ## Settings
 
 Everything that is specific to one country or broker is in `settings.js`. The setup wizard
@@ -233,6 +270,7 @@ and cash-like ETFs; most are UCITS ETFs on Xetra, which Swedish and other Europe
 | `portfolio.example.json` | Example of the file the digest reads |
 | `js/data-fallback.js` | The saved prices the dashboard uses until you run the updater |
 | `js/demo.js` | Demo mode: the made-up sample portfolio |
+| `manifest.webmanifest`, `sw.js`, `js/pwa.js`, `icons/` | Make it installable as an app on a phone, and open offline (see above) |
 | `make_demo_site.py` | Copies the dashboard into a public repository for a GitHub Pages demo (and template) |
 | `checks/check_dashboard.py`, `.github/workflows/checks.yml` | Automatic checks GitHub runs on every pull request: broken pages, missing files, Python syntax (see SETUP.md) |
 | `docs/GUIDE.md`, `docs/images/` | The picture guide for first-time users (screenshots of the demo) |
@@ -241,5 +279,6 @@ and cash-like ETFs; most are UCITS ETFs on Xetra, which Swedish and other Europe
 ## Requirements
 
 - A modern browser (Chrome, Edge or Firefox). The page loads Tailwind CSS, Chart.js and a font
-  from the internet, so it needs a connection to look right.
+  from the internet, so it needs a connection to look right the first time. Installed as an app
+  from an https address, it keeps a copy and also opens offline.
 - For fresh prices: Python 3.10 or newer and the `yfinance` package.

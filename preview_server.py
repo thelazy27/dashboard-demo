@@ -20,7 +20,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Location", "/" + PAGE)
             self.end_headers()
             return None
-        ok = path.endswith(".html") or path in ("/data.js", "/news.js", "/news_summary.js", "/settings.js") or (path.startswith(("/js/", "/css/")) and ".." not in path)
+        ok = path.endswith(".html") or path in ("/data.js", "/news.js", "/news_summary.js", "/settings.js", "/sw.js", "/manifest.webmanifest") or (path.startswith(("/js/", "/css/", "/icons/")) and ".." not in path)
         if not ok or self.headers.get("Host") not in (f"localhost:{PORT}", f"127.0.0.1:{PORT}"):
             self.send_error(404)
             return None

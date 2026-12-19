@@ -212,6 +212,20 @@ only gets a clean copy: `make_demo_site.py` copies just the files Git tracks, wi
 The demo uses the prices saved in `js/data-fallback.js`, so they are as old as your last update.
 Visitors' changes are saved only in their own browser.
 
+8. Optional: put the demo on your phone's home screen. Because the demo has an https address,
+   a phone can install it as an app with its own icon, full screen and working offline.
+   - **Android:** open `https://YOUR-NAME.github.io/dashboard-demo/` in Chrome. Press **⋮**
+     (top right), then **Add to Home screen** or **Install app**, then **Install**.
+   - **iPhone:** open the same address in **Safari**. Press **Share** (the square with an arrow
+     at the bottom), scroll down, press **Add to Home Screen**, then **Add**.
+   - Open it once while online, so it can save its copy. After that it opens without internet
+     too, with the prices from the last time it was online.
+   - After you update the demo, the app picks up the new version the next time it is opened
+     online. If it still looks old, close it fully and open it again.
+
+   What makes this work is explained under "Install it as an app on your phone" in
+   [README.md](README.md).
+
 ## 10. Automatic checks on GitHub
 
 Each time a pull request is opened or updated (and each time something lands on `main`),

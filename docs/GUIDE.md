@@ -123,3 +123,5 @@ Under **Open in Excel** you can download your holdings, trades and history as sp
 - Fresh prices every day: [SETUP.md](../SETUP.md), steps 4 to 6.
 - All settings: `settings.js`, explained in [SETUP.md](../SETUP.md), step 2.
 - Try it first without your own numbers: open `dashboard.html?demo`.
+- On your phone: publish the demo on GitHub Pages ([SETUP.md](../SETUP.md), step 9) and add it
+  to your home screen as an app.
