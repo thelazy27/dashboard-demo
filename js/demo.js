@@ -15,7 +15,7 @@
       if (q.has("demo")) return q.get("demo") !== "0";
       return /\.github\.io$/i.test(location.hostname);
     })();
-    const DEMO_VERSION = 3; // raise this when the sample data below changes, so old demo copies are replaced
+    const DEMO_VERSION = 4; // raise this when the sample data below changes, so old demo copies are replaced
 
     if (DEMO_MODE) {
       // The demo already has holdings, so the first-run setup wizard stays closed.
@@ -102,6 +102,8 @@
       put("dashboard_lab_v1", { v: 1, nextId: 3, wl: 1, sim: null, watchlists: [{ id: 1, name: "Ideas", items: watch }], sims: [] });
       put("dashboard_history_v1", history);
       put("dashboard_buy_next_v1", { monthly: 3000 });
+      // The same target share for each holding, so the rebalancing helper and the monthly autopilot have a mix to steer toward.
+      put("dashboard_rebalance_v1", { amount: 3000, targets: Object.fromEntries(held.map(h => [h[0], Math.round(1000 / held.length) / 10])) });
       put("dashboard_savings_plan_v1", { start: Math.round(value / 1000) * 1000, monthly: 3000, years: 15, goal: 1000000 });
       put("dashboard_goal_tracker_v1", { name: "1 million", amount: 1000000, year: today.getFullYear() + 12, source: "portfolio", start: value > 0 ? { d: ago(6), v: Math.round(value * 0.88), monthly: 3000 } : null });
       put("dashboard_buffer_v1", { expenses: 18000, cash: 30000, months: 3, toBuffer: 2000, updated: iso(today) });

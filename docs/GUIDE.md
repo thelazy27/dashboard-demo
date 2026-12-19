@@ -73,6 +73,9 @@ On **My Portfolio** you add what you paid for each holding, to see your gain or 
 Below the table are four sections: Accounts & tax, Check-up, New money and Dividends.
 Under **Check-up**, the **Cheaper funds** button lists your funds and ETFs by what their fee costs you a year,
 with a cheaper one of the same kind next to each and what you would keep over 10 years.
+Under **New money**, the **Monthly autopilot** turns your monthly saving into an order list: how much to put into each holding,
+and about how many shares or fund units, so your mix moves toward the target share you set under Rebalancing without selling.
+When you have bought, press **I bought these: log them** and the buys go into your trade history.
 
 ![The My Portfolio tab](images/my-portfolio.png)
 
@@ -85,9 +88,9 @@ To get a reminder on your phone too, go to **Savings Plan**, scroll to **Monthly
 
 ![The monthly reminder on the Overview](images/monthly-reminder.png)
 
-1. Press **What to buy**. It suggests how to split this month's money over what you own.
+1. Press **See this month's plan**. The Monthly autopilot shows how to split this month's money over what you own.
 2. Buy at your bank or broker, as usual. The dashboard never buys anything itself.
-3. Press **Log a trade** and fill in what you bought. Log dividends you receive here too.
+3. Press **I bought these: log them**, check the units and prices, and save. Or press **Log a trade** on the Overview note and fill in what you bought. Log dividends you receive there too.
 
 ![Logging trades and dividends in the trade history](images/trade-history.png)
 

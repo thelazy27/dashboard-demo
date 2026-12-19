@@ -64,6 +64,11 @@ var DASHBOARD_SETTINGS = {
   // Shown only after you set a target. You can change it in the helper; false turns it off.
   "rebalanceAlertPoints": 5,
 
+  // My Portfolio > New money > Monthly autopilot: orders smaller than this (in your home currency) are
+  // left out and their money goes to the other holdings, so you do not place many tiny orders.
+  // Use 0 to allow any size. You can change it in the autopilot.
+  "autopilotMinOrder": 100,
+
   // Overview, "Your return vs an index": funds or ETFs suggested first to compare your return with.
   // Use the exact names from the Funds or ETFs tab. The first one found is the starting choice;
   // Funds without a Yahoo ticker have no price history and are skipped. The list on the Overview

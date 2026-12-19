@@ -2126,11 +2126,36 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
       <!-- New money: buy next and rebalancing (one part shown at a time, js/subtabs.js) -->
       <section id="cpGroupNewMoney" class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
         <h2 class="text-base font-bold text-white">New money</h2>
-        <p class="text-xs text-slate-400">Two ways to decide where this month's savings go: a buy list, or a split toward the mix you want. Not personal investment advice.</p>
+        <p class="text-xs text-slate-400">Where this month's savings go: an autopilot that splits your monthly saving toward the mix you want, a buy list of new ideas, and the target mix itself. Not personal investment advice.</p>
         <div class="subtabs mt-3" role="tablist" aria-label="New money">
+          <button type="button" role="tab" data-subtab="apPanel">Monthly autopilot</button>
           <button type="button" role="tab" data-subtab="bnPanel">What to buy</button>
           <button type="button" role="tab" data-subtab="rbPanel">Rebalancing</button>
         </div>
+      <!-- Monthly saving autopilot: this month's saving split toward the target mix (js/autopilot.js) -->
+      <div id="apPanel" class="subtab-panel mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h4 class="text-sm font-bold text-white">Monthly saving autopilot <span class="help-q-badge" tabindex="0" data-helptitle="Monthly saving autopilot" data-helptext="Prices move, so over time some holdings grow to more than the share you want and others fall behind. Instead of selling the winners, the autopilot puts each month's saving into the holdings that are furthest below their target share. Stocks and ETFs are bought in whole shares and very small orders are skipped, so the list is ready to type into your broker. The target shares are set under Rebalancing. A calculator, not financial advice.">?</span></h4>
+            <p class="text-xs text-slate-400">Your monthly saving turned into an order list: how much money and about how many units of each holding to buy, so your mix moves toward your target without selling.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-300">
+            <label class="flex items-center gap-2" for="apSource">Monthly saving from
+              <select id="apSource" onchange="apSetSource(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-white">
+                <option value="plan">Savings Plan</option>
+                <option value="own">My own amount</option>
+              </select></label>
+            <label class="flex items-center gap-2" for="apAmount">Amount
+              <input id="apAmount" type="number" min="0" step="100" inputmode="numeric" onchange="apSetAmount(this.value)" class="w-28 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-right font-mono text-sm text-white" />
+              <span class="cur">SEK</span></label>
+            <label class="flex items-center gap-2" for="apMin" title="Orders smaller than this are left out and their money goes to the other holdings.">Smallest order
+              <input id="apMin" type="number" min="0" step="50" inputmode="numeric" onchange="apSetMin(this.value)" class="w-20 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-right font-mono text-sm text-white" />
+              <span class="cur">SEK</span></label>
+          </div>
+        </div>
+        <div id="apBody" class="mt-3"></div>
+      </div>
+
       <!-- Buy next: this month's savings -->
       <div id="bnPanel" class="subtab-panel mt-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -3175,6 +3200,7 @@ STOCK_TICKERS["Berkshire Hathaway B"] = "BRK-B"  # Use '-' instead of '.' on Yah
   <script src="js/goal-tracker.js"></script>
   <script src="js/monthly-report.js"></script>
   <script src="js/month-reminder.js"></script>
+  <script src="js/autopilot.js"></script>
   <script src="js/buffer.js"></script>
   <script src="js/fire.js"></script>
   <script src="js/account-compare.js"></script>

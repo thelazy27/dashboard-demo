@@ -89,7 +89,7 @@
       const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Investment dashboard//Monthly reminder//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
         "UID:dashboard-monthly-saving@dashboard.local", "DTSTAMP:" + stamp, "DTSTART:" + ymd + "T180000", "DURATION:PT30M",
         "RRULE:FREQ=MONTHLY;BYMONTHDAY=" + day, "SUMMARY:" + text(tr("Monthly saving: update the dashboard")),
-        "DESCRIPTION:" + text(tr("1. Open the dashboard and see What to buy under My Portfolio. 2. Buy at your broker. 3. Log the trades in Trade history.")),
+        "DESCRIPTION:" + text(tr("1. Open the dashboard and see the Monthly autopilot under My Portfolio. 2. Buy at your broker. 3. Press I bought these to log the trades.")),
         "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + text(tr("Monthly saving: update the dashboard")), "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"];
       const url = URL.createObjectURL(new Blob([lines.join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" })), a = document.createElement("a");
       a.href = url; a.download = "monthly_saving_reminder.ics"; a.click();
@@ -107,8 +107,9 @@
           '<h2 class="text-base font-bold text-white">' + (due.late ? "Not logged yet: last month's saving" : "Time for this month's saving") + '</h2>' +
           '<p class="mt-0.5 text-sm font-semibold capitalize text-amber-200">' + due.name + '</p>' +
           '<ol class="mt-2 list-decimal space-y-0.5 pl-5 text-xs text-slate-300"><li>See what to buy with this month\'s money.</li><li>Buy it at your broker.</li><li>Log what you bought, so your holdings and return stay right.</li></ol>' +
+          (typeof apReminderLine === "function" ? apReminderLine() : "") +
           '<p class="mt-2 text-xs text-slate-400">This note goes away by itself when you log a buy or sell, or when you click Done.</p></div>' +
-          '<div class="flex flex-wrap gap-2"><button type="button" onclick="rmGo(\'bnPanel\')" class="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-300">What to buy</button>' +
+          '<div class="flex flex-wrap gap-2"><button type="button" onclick="rmGo(\'apPanel\')" class="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-300">See this month\'s plan</button>' +
           '<button type="button" onclick="rmGo(\'tdPanel\')" class="' + RM_BTN + '">Log a trade</button>' +
           '<button type="button" onclick="rmDone()" class="' + RM_BTN + '">Done for this month</button>' +
           '<button type="button" onclick="rmSnooze(3)" class="' + RM_BTN + '">Remind me in 3 days</button></div></div>';

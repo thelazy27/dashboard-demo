@@ -570,6 +570,7 @@
         renderPortfolioAdvisor(cpItems, allAssets, { totalWeight: 100, portfolioFee: weightedFeePct, portfolioYield: portfolioYieldPct }, { pre: "cpAdvisor", holdings: true });
         renderBuyNext(cpItems, allAssets);
         try { renderRebalance(cpItems); } catch (err) { console.error("Rebalancing helper error", err); }
+        try { renderAutopilot(cpItems); } catch (err) { console.error("Autopilot error", err); }
       } catch (err) { console.error("Holdings advisor error", err); }
       try { renderPortfolioHealth(enriched); } catch (err) { console.error("Health check error", err); }
       try { renderCurrencyExposure(enriched); } catch (err) { console.error("Currency exposure error", err); }

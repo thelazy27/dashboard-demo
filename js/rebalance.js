@@ -39,6 +39,7 @@
       try { localStorage.setItem(STORAGE_REBALANCE_KEY, JSON.stringify({ amount: rbState.amount, targets: rbState.targets, alert: rbState.alert, snooze: rbState.snooze })); } catch (e) {}
       if (rbState.last) renderRebalance(rbState.last, true);
       rbAlertRender();
+      if (typeof apRefresh === "function") apRefresh(); // the autopilot uses the same targets
     }
 
     window.rbSetAmount = v => { rbState.amount = rbClean({ amount: String(v).replace(/[\s,]/g, "") }).amount; rbSave(); };

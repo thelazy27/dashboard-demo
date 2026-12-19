@@ -286,6 +286,7 @@
       spDraw(runs, p);
       if (typeof gtRender === "function") gtRender(); // the goal tracker uses the same monthly saving and returns
       if (typeof renderFire === "function") renderFire(); // so does "When can I stop working?"
+      if (typeof apRefresh === "function") apRefresh(); // and the monthly saving autopilot on My Portfolio
     }
 
     function spGenericTaxText(p, mid) {
