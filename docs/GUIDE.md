@@ -3,6 +3,7 @@
 A picture guide for first-time users. It takes about 10 minutes and needs no coding.
 The pictures show the demo, so every holding and amount in them is made up.
 For fresh prices, the daily update and the optional extras, see [SETUP.md](../SETUP.md).
+Want to make a video of it? The [setup video script](VIDEO_SCRIPT.md) ([på svenska](VIDEO_SCRIPT.sv.md)) has the words and screenshots.
 
 > This is a tool for your own research, not financial advice.
 

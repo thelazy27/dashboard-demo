@@ -37,6 +37,7 @@ A **monthly reminder** on the Overview asks you, from a day you choose, to put t
 ## Get your own copy
 
 New to GitHub? The [picture guide](docs/GUIDE.md) walks through every step with screenshots.
+To record a setup video for others, use the [video script](docs/VIDEO_SCRIPT.md) ([svenska](docs/VIDEO_SCRIPT.sv.md)).
 
 1. Press the green **Use this template** button at the top of this page, then
    **Create a new repository**. Choose **Private**: your copy will hold your settings.
@@ -235,6 +236,7 @@ and cash-like ETFs; most are UCITS ETFs on Xetra, which Swedish and other Europe
 | `make_demo_site.py` | Copies the dashboard into a public repository for a GitHub Pages demo (and template) |
 | `checks/check_dashboard.py`, `.github/workflows/checks.yml` | Automatic checks GitHub runs on every pull request: broken pages, missing files, Python syntax (see SETUP.md) |
 | `docs/GUIDE.md`, `docs/images/` | The picture guide for first-time users (screenshots of the demo) |
+| `docs/VIDEO_SCRIPT.md`, `docs/VIDEO_SCRIPT.sv.md`, `docs/images/video/` | Script for a 10-minute setup video, in English and Swedish, with screenshots of the demo |
 
 ## Requirements
 
