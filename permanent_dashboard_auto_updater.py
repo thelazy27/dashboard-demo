@@ -195,6 +195,13 @@ ETF_TICKERS: Dict[str, TickerEntry] = {
 # Yahoo lists most Swedish mutual funds under codes starting with "0P" (search finance.yahoo.com
 # for one distinctive word of the name, or for the ISIN). Funds without a code can be added in
 # manual_overrides.json (with "assetType": "Fund") or in the dashboard's Data Sync tab.
+# A fund can be a plain code, or a dict like the ones further down:
+#   "category"  one of the Funds tab's categories (Global, Sweden, USA, Europe, Emerging Markets,
+#               Small Cap, Fixed Income, Fixed Income / Balanced / Sector)
+#   "fee"       the yearly fee in % ("Avgift" on the fund's Avanza page), "risk" its risk level 1-7.
+#               Both win over older values at every run, so keep them up to date here.
+#   "ifMissing" values used only while the fund has none: Sharpe ratio and Morningstar rating
+#               (Yahoo has neither) and the 5-year return, until Yahoo's price history reaches 5 years.
 FUND_TICKERS: Dict[str, TickerEntry] = {
     "Avanza Emerging Markets": "0P0001H4TL.ST",
     "Avanza Global": "0P0001ECQR.ST",
@@ -203,14 +210,14 @@ FUND_TICKERS: Dict[str, TickerEntry] = {
     "AMF Aktiefond Småbolag": "0P00000T7M.ST",
     "Carnegie All Cap A": "0P00017G25.ST",
     "Carnegie Global Quality Companies A": "0P00016MU2.ST",
-    "Carnegie High Yield 3 SEK Cap P": "0P0001NJA6.ST",
+    "Carnegie High Yield 3 SEK Cap P": {"symbol": "0P0001NJA6.ST", "category": "Fixed Income"},
     "Carnegie Småbolagsfond A": "0P0000V49E.ST",
     "Carnegie Spin-Off A": "0P00009P1Y.ST",
     "Carnegie Strategifond A": "0P00000I87.ST",
     "Carnegie Sverige Plus A SEK": "0P00015HAT.ST",
     "Carnegie Sverigefond A": "0P00000E0F.ST",
     "D&G Småbolag": "0P0000IWH7.ST",
-    "DNB European Defence S": "0P0001V2PM.ST",
+    "DNB European Defence S": {"symbol": "0P0001V2PM.ST", "risk": 5},
     "DNB Global Index S": "0P0001Q6FC.ST",
     "East Capital Global EM ex-China": "0P0001XIGL.ST",
     "Handelsbanken USA Index (B1 SEK)": "0P0000XD89.ST",
@@ -226,6 +233,62 @@ FUND_TICKERS: Dict[str, TickerEntry] = {
     "Swedbank Robur Kapitalinvest": "0P00000LDS.ST",
     "Swedbank Robur Småbolagsfond Norden": "0P00000LEW.ST",
     "Swedbank Robur Småbolagsfond Sverige": "0P00000LEY.ST",
+
+    # --- More funds for a broader comparison (added 2026-12-19). All can be bought at Avanza and
+    # Nordnet. Fee, risk, Sharpe, rating and 5-year return from each fund's Avanza page that day. ---
+    # Global
+    "Swedbank Robur Access Global A": {"symbol": "0P00016L3S.ST", "category": "Global", "fee": 0.24, "risk": 4, "ifMissing": {"sharpe": 1.07, "rating": 4, "y5": 79.87}},
+    "Swedbank Robur Access Edge Global A": {"symbol": "0P0001KOKT.ST", "category": "Global", "fee": 0.28, "risk": 4, "ifMissing": {"sharpe": 1.01, "rating": 4, "y5": 73.25}},
+    "Storebrand Global All Countries A SEK": {"symbol": "0P00000LST.ST", "category": "Global", "fee": 0.32, "risk": 4, "ifMissing": {"sharpe": 1.09, "rating": 4, "y5": 72.49}},
+    "Handelsbanken Global Index (A1 SEK)": {"symbol": "0P0001F3XN.ST", "category": "Global", "fee": 0.44, "risk": 4, "ifMissing": {"sharpe": 0.96, "rating": 4, "y5": 72.41}},
+    "Skandia Global Exponering A": {"symbol": "0P0000ZE1H.ST", "category": "Global", "fee": 0.29, "risk": 4, "ifMissing": {"sharpe": 0.96, "rating": 4, "y5": 75.47}},
+    "AMF Aktiefond Global": {"symbol": "0P00000L33.ST", "category": "Global", "fee": 0.63, "risk": 4, "ifMissing": {"sharpe": 0.88, "rating": 4, "y5": 67.05}},
+    "Spiltan Globalfond Investmentbolag": {"symbol": "0P00018OKM.ST", "category": "Global", "fee": 0.54, "risk": 4, "ifMissing": {"sharpe": 0.97, "rating": 4, "y5": 82.44}},
+    "Swedbank Robur Globalfond A": {"symbol": "0P00000LDD.ST", "category": "Global", "fee": 1.4, "risk": 4, "ifMissing": {"sharpe": 0.86, "rating": 5, "y5": 76.87}},
+    "Storebrand Global Solutions A SEK": {"symbol": "0P0000X2A9.ST", "category": "Global", "fee": 0.78, "risk": 4, "ifMissing": {"sharpe": 0.88, "rating": 3, "y5": 54.79}},
+    "Swedbank Robur Global Impact A": {"symbol": "0P0001DCGQ.ST", "category": "Global", "fee": 0.77, "risk": 4, "ifMissing": {"sharpe": 0.81, "rating": 3, "y5": 58.93}},
+    # USA
+    "Avanza USA": {"symbol": "0P0001IVD1.ST", "category": "USA", "fee": 0.18, "risk": 4, "ifMissing": {"sharpe": 0.9, "rating": 3, "y5": 74.01}},
+    "Swedbank Robur Access USA A": {"symbol": "0P00016L23.ST", "category": "USA", "fee": 0.21, "risk": 4, "ifMissing": {"sharpe": 0.98, "rating": 4, "y5": 83.78}},
+    "Länsförsäkringar USA Index": {"symbol": "0P0000K9E7.ST", "category": "USA", "fee": 0.21, "risk": 4, "ifMissing": {"sharpe": 1.0, "rating": 4, "y5": 92.0}},
+    "Skandia USA": {"symbol": "0P00000LS9.ST", "category": "USA", "fee": 1.41, "risk": 4, "ifMissing": {"sharpe": 0.61, "rating": 2, "y5": 40.92}},
+    # Europe
+    "Avanza Europa": {"symbol": "0P0001J6WY.ST", "category": "Europe", "fee": 0.31, "risk": 4, "ifMissing": {"sharpe": 0.75, "rating": 3, "y5": 48.63}},
+    "Swedbank Robur Access Europa A": {"symbol": "0P00016KIA.ST", "category": "Europe", "fee": 0.27, "risk": 4, "ifMissing": {"sharpe": 1.05, "rating": 4, "y5": 68.1}},
+    # Sweden
+    "Swedbank Robur Access Sverige A": {"symbol": "0P00016KI8.ST", "category": "Sweden", "fee": 0.31, "risk": 4, "ifMissing": {"sharpe": 0.99, "rating": 3, "y5": 32.12}},
+    "Skandia Sverige Exponering": {"symbol": "0P0000Y7NQ.ST", "category": "Sweden", "fee": 0.31, "risk": 4, "ifMissing": {"sharpe": 0.95, "rating": 3, "y5": 29.68}},
+    "Handelsbanken Sverige Index Criteria": {"symbol": "0P00001DF8.ST", "category": "Sweden", "fee": 0.73, "risk": 4, "ifMissing": {"sharpe": 0.95, "rating": 3, "y5": 29.43}},
+    "AMF Aktiefond Sverige": {"symbol": "0P00000K12.ST", "category": "Sweden", "fee": 0.44, "risk": 4, "ifMissing": {"sharpe": 0.9, "rating": 2, "y5": 21.9}},
+    "D&G Aktiefond": {"symbol": "0P00000F01.ST", "category": "Sweden", "fee": 1.4, "risk": 4, "ifMissing": {"sharpe": 0.59, "rating": 1, "y5": 11.88}},
+    # Emerging markets
+    "Swedbank Robur Access Edge Em Mkt A": {"symbol": "0P0001IQMV.ST", "category": "Emerging Markets", "fee": 0.43, "risk": 4, "ifMissing": {"sharpe": 0.96, "rating": 4, "y5": 60.1}},
+    # Small companies
+    "Lannebo Småbolag A": {"symbol": "0P00000F91.ST", "category": "Small Cap", "fee": 1.67, "risk": 5, "ifMissing": {"sharpe": 0.58, "rating": 3, "y5": 10.69}},
+    "Handelsbanken Svenska Småbolag (A1 SEK)": {"symbol": "0P00000F8N.ST", "category": "Small Cap", "fee": 1.71, "risk": 5, "ifMissing": {"sharpe": 0.48, "rating": 1, "y5": -20.57}},
+    "Handelsbanken Global Småb Index (A1 SEK)": {"symbol": "0P0001C5YO.ST", "category": "Small Cap", "fee": 0.67, "risk": 4, "ifMissing": {"sharpe": 0.76, "rating": 3, "y5": 47.71}},
+    "Swedbank Robur Small Cap Global A": {"symbol": "0P00000LF6.ST", "category": "Small Cap", "fee": 1.39, "risk": 4, "ifMissing": {"sharpe": 0.48, "rating": 2, "y5": 14.56}},
+    "Swedbank Robur Small Cap Europe A": {"symbol": "0P00000LEU.ST", "category": "Small Cap", "fee": 1.44, "risk": 4, "ifMissing": {"sharpe": 0.12, "rating": 2, "y5": -16.66}},
+    "Swedbank Robur Small Cap USA A": {"symbol": "0P0001IFKT.ST", "category": "Small Cap", "fee": 1.48, "risk": 5, "ifMissing": {"sharpe": 0.72, "rating": 3, "y5": 65.24}},
+    # Industry, theme and mixed funds
+    "Swedbank Robur Technology A": {"symbol": "0P00000LCG.ST", "category": "Fixed Income / Balanced / Sector", "fee": 1.38, "risk": 5, "ifMissing": {"sharpe": 0.76, "rating": 4, "y5": 131.71}},
+    "Swedbank Robur Ny Teknik A": {"symbol": "0P00000K48.ST", "category": "Fixed Income / Balanced / Sector", "fee": 1.44, "risk": 5, "ifMissing": {"sharpe": 0.33, "rating": 1, "y5": -19.97}},
+    "DNB Teknologi S": {"symbol": "0P0001Q6FG.ST", "category": "Fixed Income / Balanced / Sector", "fee": 1.48, "risk": 4, "ifMissing": {"sharpe": 1.42, "rating": 5, "y5": 173.16}},
+    "Handelsbanken Hälsovård (A1 SEK)": {"symbol": "0P00000F5G.ST", "category": "Fixed Income / Balanced / Sector", "fee": 1.6, "risk": 4, "ifMissing": {"sharpe": 0.42, "rating": 4, "y5": 44.1}},
+    "Handelsbanken Hållbar Energi (A1 SEK)": {"symbol": "0P00014CZ3.ST", "category": "Fixed Income / Balanced / Sector", "fee": 1.75, "risk": 5, "ifMissing": {"sharpe": 0.11, "rating": 2, "y5": -20.14}},
+    "Länsförsäkringar Fastighetsfond A": {"symbol": "0P00000L2Q.ST", "category": "Fixed Income / Balanced / Sector", "fee": 1.45, "risk": 5, "ifMissing": {"sharpe": 0.04, "y5": -40.83}},
+    "Avanza Fastighet by Norhammar": {"symbol": "0P0001OD91.ST", "category": "Fixed Income / Balanced / Sector", "fee": 1.1, "risk": 5, "ifMissing": {"sharpe": 0.28}},
+    "AMF Balansfond": {"symbol": "0P00000EXD.ST", "category": "Fixed Income / Balanced / Sector", "fee": 0.42, "risk": 3, "ifMissing": {"sharpe": 0.95, "rating": 4, "y5": 25.68}},
+    # Interest funds (räntefonder), lower risk
+    "Swedbank Robur Räntefond Kort A": {"symbol": "0P00000FQP.ST", "category": "Fixed Income", "fee": 0.13, "risk": 1, "ifMissing": {"sharpe": 1.13, "y5": 12.12}},
+    "Handelsbanken Kortränta (A1 SEK)": {"symbol": "0P0001EWE7.ST", "category": "Fixed Income", "fee": 0.2, "risk": 1, "ifMissing": {"sharpe": 0.85, "y5": 13.5}},
+    "Länsförsäkringar Kort räntefond": {"symbol": "0P00000L3H.ST", "category": "Fixed Income", "fee": 0.2, "risk": 1, "ifMissing": {"sharpe": 2.11, "y5": 13.47}},
+    "Lannebo Kort Ränta A": {"symbol": "0P00000LH4.ST", "category": "Fixed Income", "fee": 0.15, "risk": 2, "ifMissing": {"sharpe": 0.54, "y5": 10.65}},
+    "Simplicity Likviditet A": {"symbol": "0P00006OXA.ST", "category": "Fixed Income", "fee": 0.18, "risk": 2, "ifMissing": {"sharpe": 2.04, "y5": 16.04}},
+    "Spiltan Räntefond Sverige": {"symbol": "0P00009NT9.ST", "category": "Fixed Income", "fee": 0.1, "risk": 2, "ifMissing": {"sharpe": 1.82, "rating": 5, "y5": 18.55}},
+    "AMF Räntefond Lång": {"symbol": "0P00000K19.ST", "category": "Fixed Income", "fee": 0.13, "risk": 2, "ifMissing": {"sharpe": 0.34, "rating": 4, "y5": 6.68}},
+    "Carnegie Corporate Bond 3 SEK Cap": {"symbol": "0P00000KJ0.ST", "category": "Fixed Income", "fee": 1.14, "risk": 2, "ifMissing": {"sharpe": 1.41, "rating": 4, "y5": 13.66}},
+    "Spiltan Högräntefond": {"symbol": "0P00012F8Z.ST", "category": "Fixed Income", "fee": 0.75, "risk": 2, "ifMissing": {"sharpe": 1.57, "rating": 4, "y5": 14.83}},
 }
 
 # The only Yahoo fields that make sense for a fund
@@ -1467,6 +1530,7 @@ def main() -> None:
     # 3. Process FUND_TICKERS + any new/updated funds in manual_overrides.json
     for name, entry in FUND_TICKERS.items():
         symbol, meta = unpack_ticker_entry(entry)
+        if_missing = meta.pop("ifMissing", None) or {}
         existing = funds_by_name.get(name.lower())
         is_new = existing is None
         fund_obj = existing if existing is not None else create_default_fund(next_fund_id, name, meta)
@@ -1481,6 +1545,9 @@ def main() -> None:
                 refreshed.add(name)
             fund_obj.update(patch)
             fund_obj.update(meta)
+            for key, value in if_missing.items():
+                if fund_obj.get(key) is None:
+                    fund_obj[key] = value
             refresh_top_holdings(fund_obj, symbol)
             if is_new:
                 funds.append(fund_obj)

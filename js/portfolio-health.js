@@ -20,9 +20,9 @@
       if (a.assetType === "Stock") return { key: a.raw.sector || a.category || "Sector not known", spread: false };
       const t = a.name + " " + (a.category || "");
       if (advisorIsSector(a)) {
-        const map = [[/defen[cs]e|försvar/i, "Defense & Tech"], [/health|hälsa|läkemedel|biotech/i, "Healthcare & Pharmacy"],
+        const map = [[/defen[cs]e|försvar/i, "Defense & Tech"], [/health|hälsa|hälsovård|läkemedel|biotech/i, "Healthcare & Pharmacy"],
           [/real estate|fastighet/i, "Real Estate"], [/energy|energi/i, "Energy"], [/mining|gruv/i, "Mining"],
-          [/infrastru/i, "Infrastructure"], [/technolog|teknik|semiconductor|robot|cyber/i, "Technology"]];
+          [/infrastru/i, "Infrastructure"], [/technolog|teknik|teknologi|semiconductor|robot|cyber/i, "Technology"]];
         const hit = map.find(m => m[0].test(t));
         return { key: hit ? hit[1] : "Sector fund", spread: false };
       }
@@ -36,8 +36,8 @@
         const c = String(a.raw.country || "SE").toUpperCase();
         return { key: PH_COUNTRY_NAMES[c] || c, spread: false };
       }
-      // "Global X" is a fund company, not a region.
-      const t = (a.category || "") + " " + a.name.replace(/global x/i, "");
+      // "Global X" and "Swedbank Robur" are fund companies, not regions.
+      const t = (a.category || "") + " " + a.name.replace(/global x/i, "").replace(/swedbank( robur)?/i, "");
       const rules = [[/emerging|tillväxtmarknad/i, "Emerging markets", true], [/global|world|acwi|all-world|international/i, "Global", true],
         [/europe|europa|euro stoxx|stoxx|\beuro\b|\beur\b|eurozone/i, "Europe", true], [/nordic|norden|nordisk|scandinav/i, "Nordic countries", true],
         [/asia|asien|pacific/i, "Asia", true], [/\bjapan/i, "Japan", false], [/\bindia|indien/i, "India", false], [/\bchina|kina/i, "China", false],

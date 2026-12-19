@@ -92,6 +92,7 @@
       "Emerging Markets": "#f59e0b",
       "Europe": "#10b981",
       "USA": "#ec4899",
+      "Fixed Income": "#94a3b8",
       "Fixed Income / Balanced / Sector": "#6366f1"
     };
 

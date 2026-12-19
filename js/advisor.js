@@ -10,7 +10,7 @@
     // Funds and ETFs that follow one industry (defence, technology and so on) are share funds. The fund category
     // "Fixed Income / Balanced / Sector" mixes them with bond funds, so the name and category text decide.
     const advisorIsSector = a => a.assetType !== "Stock" && !/bond|obligation|ränt|high yield|credit|kredit/i.test(a.name) &&
-      /defen[cs]e|försvar|technolog|teknik|semiconductor|health|hälsa|läkemedel|biotech|energy|energi|mining|gruv|real estate|fastighet|infrastru|robot|cyber/i.test(a.name + " " + (a.category || ""));
+      /defen[cs]e|försvar|technolog|teknik|teknologi|semiconductor|health|hälsa|hälsovård|läkemedel|biotech|energy|energi|mining|gruv|real estate|fastighet|infrastru|robot|cyber/i.test(a.name + " " + (a.category || ""));
     const advisorIsBondLike = a => a.assetType !== "Stock" && /fixed|balanced/i.test(a.category || "") && !advisorIsSector(a);
 
     function advisorBeta(a) {

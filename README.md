@@ -229,6 +229,10 @@ funds and ETFs, plus the 50 largest companies in the US, in Sweden (Nasdaq Stock
 other big European exchanges, which are added automatically. The ETF list covers the world,
 the US, Europe, Sweden and the Nordics, Japan, Asia, China, India and emerging markets, plus bond
 and cash-like ETFs; most are UCITS ETFs on Xetra, which Swedish and other European brokers sell.
+The fund list has about 75 Swedish funds that Avanza and Nordnet sell: cheap index funds for the
+world, the US, Europe, Sweden and emerging markets, active funds, small companies, industry and
+theme funds (technology, health care, clean energy, property), a mixed fund and interest funds
+(räntefonder), so the fund score and the cheaper-funds check have more to compare.
 
 - To add a stock or ETF, add one line to `STOCK_TICKERS` or `ETF_TICKERS` near the top of
   `permanent_dashboard_auto_updater.py` and run the updater. The dashboard's Data Sync window

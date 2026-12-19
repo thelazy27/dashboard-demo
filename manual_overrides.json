@@ -1,11 +1,3 @@
 {
-  "_comment": "Add any security name from index.html as a key to permanently override fields (e.g. mutual fund NAV/returns or Avanza LTV).",
-  "Storebrand Global All Countries A SEK": {
-    "assetType": "Fund",
-    "category": "Global",
-    "fee": 0.31,
-    "nav": 245.50,
-    "y1": 18.20,
-    "y5": 76.40
-  }
+  "_comment": "Add any security name from index.html as a key to permanently override fields (e.g. mutual fund NAV/returns or Avanza LTV)."
 }

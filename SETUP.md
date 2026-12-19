@@ -289,7 +289,12 @@ It prints the same lines and ends with "All checks passed." or a list of problem
   "Emerging Markets") so the **Market** filter under Find investments, ETFs, and the health check can place it.
   You can add `"category"` and `"fee"`, e.g. `{"symbol": "EUNH.DE", "category": "Fixed Income", "fee": 0.07}`.
 - **Funds:** many Swedish funds have a Yahoo code starting with `0P`; add them to `FUND_TICKERS`.
-  Funds without one go in `manual_overrides.json`.
+  Searching finance.yahoo.com for the fund's ISIN (on its Avanza or Nordnet page) usually finds it.
+  Give the fee and risk from the fund's page, e.g.
+  `"Avanza USA": {"symbol": "0P0001IVD1.ST", "category": "USA", "fee": 0.18, "risk": 4, "ifMissing": {"sharpe": 0.9, "rating": 3}}`.
+  `"ifMissing"` fills values Yahoo does not have (Sharpe, rating, the 5-year return of a fund whose
+  Yahoo history is shorter) and is never written over real data.
+  Funds without a Yahoo code go in `manual_overrides.json`.
 - **Largest companies:** the 50 largest US companies, the 50 largest Swedish companies on Nasdaq
   Stockholm and the 50 largest on other big European exchanges (London, Frankfurt, Paris,
   Amsterdam, Zurich, Copenhagen, Milan, Madrid, Helsinki, Oslo, Brussels) are added automatically.
